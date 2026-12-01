@@ -186,3 +186,10 @@ select:disabled { opacity: 0.5; }
   font-size: 5.6px; font-weight: 700; line-height: 1.1; letter-spacing: 0;
   color: var(--accent, #3B8CC2); white-space: pre; user-select: none;
 }
+
+/* Lien et page des mentions légales */
+.legal-link { text-align: center; font-size: 0.8rem; margin: 24px 0 0; opacity: 0.7; }
+.legal-link a, .mentions a { color: inherit; }
+.mentions { line-height: 1.55; padding-top: 16px; }
+.mentions h1 { font-size: 1.5rem; margin: 8px 0 16px; }
+.mentions h2 { font-size: 1.05rem; margin: 24px 0 8px; }
