@@ -7,9 +7,7 @@
 <meta name="theme-color" content="#121821">
 <link rel="icon" href="/static/icons/icon.svg?v={{ v }}" type="image/svg+xml">
 <link rel="icon" href="/static/icons/icon-192.png?v={{ v }}" type="image/png" sizes="192x192">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/polices/polices.css?v={{ v }}">
 <link rel="stylesheet" href="/static/style.css?v={{ v }}">
 <link rel="stylesheet" href="/static/legal.css?v={{ v }}">
 <script src="/static/i18n-en.js?v={{ v }}"></script>
@@ -59,11 +57,15 @@
 
     <section id="editeur">
       <h2>Éditeur et contact</h2>
-      <p>Le logiciel est publié par les contributeurs du projet open source MediaVior, à titre non
-        professionnel et sans but lucratif.</p>
-      <p>Contact : ouvre un ticket (« issue ») sur
+      <p>MediaVior est publié à titre non professionnel et sans but lucratif par un particulier qui a
+        choisi de rester anonyme, comme le permet l'article 6-III-2 de la loi pour la confiance dans
+        l'économie numérique (LCEN) ; ses coordonnées ont été communiquées à l'hébergeur. Directeur de
+        la publication : l'éditeur.</p>
+      <p>Contact, y compris pour toute demande sur tes données :
+        <a href="mailto:contact@elie.place">contact@elie.place</a>.</p>
+      <p>Pour un bug, tu peux aussi ouvrir un ticket (« issue ») sur
         <a href="{{ github }}/issues" target="_blank" rel="noopener">la page GitHub du projet</a>.
-        C'est le moyen le plus rapide d'avoir une réponse.</p>
+        Les tickets sont publics : n'y mets rien de personnel.</p>
       <p>Si tu utilises une copie de MediaVior installée par quelqu'un d'autre (un ami, une association…),
         c'est cette personne qui l'exploite : adresse-toi d'abord à elle.</p>
     </section>
@@ -74,6 +76,9 @@
         CA 94107, États-Unis (<a href="https://github.com" target="_blank" rel="noopener">github.com</a>).</p>
       <p>L'appli elle-même n'est hébergée nulle part par le projet : elle tourne sur la machine de la
         personne qui l'a installée (son PC, ou son propre serveur).</p>
+      <p>Le relais du téléphone (<code>mediavior-tel.elie.place</code>) est hébergé par Cloudflare, Inc.,
+        101 Townsend St, San Francisco, CA 94107, États-Unis, téléphone +1 650 319 8930
+        (<a href="https://www.cloudflare.com" target="_blank" rel="noopener">cloudflare.com</a>).</p>
     </section>
 
     <section id="licence">
@@ -119,7 +124,6 @@
         <li>le site du média que tu télécharges (YouTube, SoundCloud, Bandcamp…) ;</li>
         <li>YouTube, pour la recherche de la liste de sons et l'aperçu des vidéos (lecteur
           <code>youtube-nocookie.com</code>) ;</li>
-        <li>Google Fonts, pour les polices de l'interface ;</li>
         <li>PyPI et GitHub, pour les mises à jour automatiques de l'appli et de yt-dlp.</li>
         <li>seulement si tu actives une source avec abonnement dans les Réglages : Qobuz, Deezer ou
           Spotify, qui reçoivent alors tes identifiants pour ce site, et rien d'autre.</li>
@@ -161,7 +165,9 @@
 
     <section id="signaler">
       <h2>Signaler un problème</h2>
-      <p>Un bug, une faille de sécurité, une question de droit ? Ouvre un ticket sur
+      <p>Une question de droit ou une demande de retrait ? Écris à
+        <a href="mailto:contact@elie.place">contact@elie.place</a>.</p>
+      <p>Un bug ou une faille de sécurité ? Ouvre un ticket sur
         <a href="{{ github }}/issues" target="_blank" rel="noopener">GitHub</a>. Pour une faille
         de sécurité, utilise plutôt « Report a vulnerability » dans l'onglet <em>Security</em> du
         dépôt, pour qu'elle ne soit pas publique avant d'être corrigée.</p>
@@ -175,7 +181,7 @@
         <li><a href="https://github.com/tesseract-ocr/tesseract" target="_blank" rel="noopener">Tesseract</a> (Apache 2.0) : lecture des captures d'écran ;</li>
         <li><a href="https://fastapi.tiangolo.com" target="_blank" rel="noopener">FastAPI</a> (MIT) et <a href="https://www.uvicorn.org" target="_blank" rel="noopener">Uvicorn</a> (BSD) : le serveur de l'appli ;</li>
         <li><a href="https://deno.com" target="_blank" rel="noopener">Deno</a> (MIT) : utilisé par yt-dlp pour YouTube ;</li>
-        <li>polices Fraunces et Inter (SIL Open Font License).</li>
+        <li>polices Fraunces, Inter et JetBrains Mono (SIL Open Font License), servies par l'appli elle-même.</li>
       </ul>
     </section>
 
@@ -183,7 +189,7 @@
       <h2>Modifications</h2>
       <p>Cette page peut évoluer avec l'appli. La version à jour est toujours celle du dépôt GitHub,
         avec l'historique de chaque changement.</p>
-      <p class="legal-doc__date">Dernière mise à jour : 8 novembre 2026.</p>
+      <p class="legal-doc__date">Dernière mise à jour : 1er décembre 2026.</p>
     </section>
   </main>
 </div>
