@@ -629,14 +629,14 @@ window.I18N_EN = {
   "et": "and",
   "Il n'y a pas de « service MediaVior » central : chaque copie de l'appli tourne sur l'ordinateur ou le serveur de la personne qui l'a installée, et c'est elle qui l'utilise et en est responsable.":
     "There is no central “MediaVior service”: each copy of the app runs on the computer or server of the person who installed it, and that person uses it and is responsible for it.",
-  "MediaVior est publié à titre non professionnel et sans but lucratif par un particulier qui a choisi de rester anonyme, comme le permet l'article 6-III-2 de la loi pour la confiance dans l'économie numérique (LCEN) ; ses coordonnées ont été communiquées à l'hébergeur. Directeur de la publication : l'éditeur.":
-    "MediaVior is published on a non-professional, non-profit basis by a private individual who chose to remain anonymous, as French law allows (LCEN, article 6-III-2); their details were given to the hosting provider. Publication director: the publisher.",
+  "MediaVior est publié à titre non professionnel et sans but lucratif par chr2l, un particulier qui publie sous ce pseudonyme et a choisi de ne pas donner son identité, comme le permet l'article 6-III-2 de la loi pour la confiance dans l'économie numérique (LCEN) ; ses coordonnées ont été communiquées à l'hébergeur. Directeur de la publication : l'éditeur.":
+    "MediaVior is published on a non-professional, non-profit basis by chr2l, a private individual who publishes under this pseudonym and chose not to give their identity, as French law allows (LCEN, article 6-III-2); their details were given to the hosting provider. Publication director: the publisher.",
   "Contact, y compris pour toute demande sur tes données :": "Contact, including any request about your data:",
   "Pour un bug, tu peux aussi ouvrir un ticket (« issue ») sur": "For a bug, you can also open an issue on",
   ". Les tickets sont publics : n'y mets rien de personnel.": ". Issues are public: put nothing personal there.",
-  "Le relais du téléphone (": "The phone relay (",
-  ") est hébergé par Cloudflare, Inc., 101 Townsend St, San Francisco, CA 94107, États-Unis, téléphone +1 650 319 8930 (":
-    ") is hosted by Cloudflare, Inc., 101 Townsend St, San Francisco, CA 94107, USA, phone +1 650 319 8930 (",
+  "Ce site de présentation et le relais du téléphone (": "This presentation site and the phone relay (",
+  ") sont hébergés par Cloudflare, Inc., 101 Townsend St, San Francisco, CA 94107, États-Unis, téléphone +1 650 319 8930 (":
+    ") are hosted by Cloudflare, Inc., 101 Townsend St, San Francisco, CA 94107, USA, phone +1 650 319 8930 (",
   "Une question de droit ou une demande de retrait ? Écris à": "A legal question or a takedown request? Write to",
   "Un bug ou une faille de sécurité ? Ouvre un ticket sur": "A bug or a security flaw? Open an issue on",
   "la page GitHub du projet": "the project's GitHub page",
