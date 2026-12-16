@@ -705,7 +705,7 @@ window.I18N_EN = {
   "Là où arrivent tes vidéos et tes sons.": "Where your videos and songs land.",
   "Quand je change de dossier, y déplacer aussi les médias déjà rangés": "When I change folders, also move the media already saved",
   "Un dossier pour les sons, un pour les vidéos": "One folder for songs, one for videos",
-  "Les zips restent dans le dossier des médias.": "Zips stay in the media folder.",
+  "Les zips suivent ce qu'ils contiennent : sons ou vidéos.": "Zips follow what they contain: sounds or videos.",
   "Qualité du son": "Sound quality",
   "Pour YouTube Premium (256 kb/s au lieu d'environ 160) et le fichier de l'artiste sur SoundCloud.":
     "For YouTube Premium (256 kb/s instead of about 160) and the artist's own file on SoundCloud.",

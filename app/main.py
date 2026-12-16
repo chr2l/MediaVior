@@ -1099,12 +1099,36 @@ def _free_name(name: str, folder: Optional[Path] = None) -> Path:
     return target
 
 
+def _zip_kind(media: Path) -> str:
+    """Ce que contient un zip : « audio » (que des sons), « video » (que des vidéos) ou « mixed »."""
+    try:
+        with zipfile.ZipFile(media) as zf:
+            exts = {Path(n).suffix.lower() for n in zf.namelist() if not n.endswith("/")}
+    except (OSError, zipfile.BadZipFile):
+        return "mixed"
+    exts.discard(".txt")  # « Morceaux ratés.txt »
+    if exts and exts <= AUDIO_EXTS:
+        return "audio"
+    if exts and not exts & AUDIO_EXTS:
+        return "video"
+    return "mixed"
+
+
 def _folder_for(media: Path) -> Path:
-    """Dossier où ranger ce média : celui des sons, celui des vidéos, sinon le principal (zips…)."""
+    """Dossier où ranger ce média : celui des sons, celui des vidéos, sinon le principal.
+    Un zip suit ce qu'il contient ; s'il mélange sons et vidéos, il va dans le dossier choisi
+    par la personne (sons d'abord) plutôt que dans le MediaChest par défaut."""
     ext = media.suffix.lower()
+    if ext == ".zip":
+        kind = _zip_kind(media)
+        if kind == "audio":
+            return AUDIO_DIR or DOWNLOAD_DIR
+        if kind == "video":
+            return VIDEO_DIR or DOWNLOAD_DIR
+        return AUDIO_DIR or VIDEO_DIR or DOWNLOAD_DIR
     if ext in AUDIO_EXTS and AUDIO_DIR:
         return AUDIO_DIR
-    if ext not in AUDIO_EXTS and ext != ".zip" and VIDEO_DIR:
+    if ext not in AUDIO_EXTS and VIDEO_DIR:
         return VIDEO_DIR
     return DOWNLOAD_DIR
 

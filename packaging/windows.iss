@@ -58,9 +58,9 @@ Name: "bureau"; Description: "{cm:Bureau}"; Flags: checkedonce
 [Files]
 Source: "..\dist\MediaVior\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
-[Dirs]
-; Dossier des médias, à côté de l'appli : jamais effacé, même à la désinstallation
-Name: "{app}\MediaChest"; Flags: uninsneveruninstall
+; Pas de [Dirs] pour MediaChest : l'appli le crée elle-même au premier lancement, seulement
+; si la personne n'a pas déjà choisi un autre dossier (sinon un MediaChest vide réapparaissait
+; à chaque mise à jour). La désinstallation n'efface que les fichiers de l'appli : les médias restent.
 
 [InstallDelete]
 ; Une mise à jour remplace les fichiers de l'appli (les médias de MediaChest ne sont pas touchés)
