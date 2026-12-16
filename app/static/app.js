@@ -773,7 +773,7 @@ async function onJobAction(node) {
 // ---------------------------------------------------------------------------
 
 let libraryItems = [];
-let vaultStats = null; // tout ce qui a été téléchargé, même déplacé ailleurs depuis (/api/stats)
+let vaultStats = null; // ce qui est dans les dossiers donnés à l'appli, sans doublon (/api/stats)
 
 async function loadLibrary(highlightIds = []) {
   try {
@@ -845,7 +845,7 @@ function listenValue(seconds) {
   return t("{n} min", { n: Math.max(1, Math.round(seconds / 60)) });
 }
 
-// Stats : d'après l'historique (les fichiers déplacés ailleurs comptent toujours), sinon le coffre
+// Stats : d'après l'appli (dossiers donnés, sans doublon), sinon le coffre affiché
 function statsNumbers() {
   if (vaultStats && typeof vaultStats.total === "number") {
     const s = vaultStats;
