@@ -1,0 +1,4 @@
+/* Polices servies par l'appli elle-même : aucun appel à Google Fonts. Licence SIL OFL (fichiers LICENSE-*). */
+@font-face { font-family: "Fraunces"; src: url("fraunces.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Inter"; src: url("inter.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("jetbrains-mono-700.woff2") format("woff2"); font-weight: 700; font-display: swap; }

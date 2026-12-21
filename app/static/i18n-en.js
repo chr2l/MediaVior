@@ -179,6 +179,7 @@ window.I18N_EN = {
   "Retenu pour « {q} ». À la prochaine recherche, c'est ce morceau-là qui sera téléchargé.": "Kept for “{q}”. On the next search, this exact track is the one downloaded.",
   "Écris l'artiste et le titre, puis Chercher.": "Type the artist and title, then Search.",
   "Autre source": "Other source",
+  "streamrip ou Votify ne trouve plus son Python (dossier effacé ou abîmé). MediaVior le réinstalle tout seul : réessaie dans quelques minutes.": "streamrip or Votify can no longer find its Python (folder deleted or damaged). MediaVior reinstalls it by itself: try again in a few minutes.",
   "Voir les résultats sur YouTube, Deezer ou Qobuz et en prendre un autre": "See the results on YouTube, Deezer or Qobuz and take another one",
   "Chercher ailleurs": "Search elsewhere",
   "Chercher le raté": "Search for the failed one",
@@ -628,9 +629,16 @@ window.I18N_EN = {
   "et": "and",
   "Il n'y a pas de « service MediaVior » central : chaque copie de l'appli tourne sur l'ordinateur ou le serveur de la personne qui l'a installée, et c'est elle qui l'utilise et en est responsable.":
     "There is no central “MediaVior service”: each copy of the app runs on the computer or server of the person who installed it, and that person uses it and is responsible for it.",
-  "Le logiciel est publié par les contributeurs du projet open source MediaVior, à titre non professionnel et sans but lucratif.":
-    "The software is published by the contributors of the MediaVior open-source project, on a non-professional, non-profit basis.",
-  "Contact : ouvre un ticket (« issue ») sur": "Contact: open an issue on",
+  "MediaVior est publié à titre non professionnel et sans but lucratif par chr2l, un particulier qui publie sous ce pseudonyme et a choisi de ne pas donner son identité, comme le permet l'article 6-III-2 de la loi pour la confiance dans l'économie numérique (LCEN) ; ses coordonnées ont été communiquées à l'hébergeur. Directeur de la publication : l'éditeur.":
+    "MediaVior is published on a non-professional, non-profit basis by chr2l, a private individual who publishes under this pseudonym and chose not to give their identity, as French law allows (LCEN, article 6-III-2); their details were given to the hosting provider. Publication director: the publisher.",
+  "Contact, y compris pour toute demande sur tes données :": "Contact, including any request about your data:",
+  "Pour un bug, tu peux aussi ouvrir un ticket (« issue ») sur": "For a bug, you can also open an issue on",
+  ". Les tickets sont publics : n'y mets rien de personnel.": ". Issues are public: put nothing personal there.",
+  "Ce site de présentation et le relais du téléphone (": "This presentation site and the phone relay (",
+  ") sont hébergés par Cloudflare, Inc., 101 Townsend St, San Francisco, CA 94107, États-Unis, téléphone +1 650 319 8930 (":
+    ") are hosted by Cloudflare, Inc., 101 Townsend St, San Francisco, CA 94107, USA, phone +1 650 319 8930 (",
+  "Une question de droit ou une demande de retrait ? Écris à": "A legal question or a takedown request? Write to",
+  "Un bug ou une faille de sécurité ? Ouvre un ticket sur": "A bug or a security flaw? Open an issue on",
   "la page GitHub du projet": "the project's GitHub page",
   ". C'est le moyen le plus rapide d'avoir une réponse.": ". It's the fastest way to get an answer.",
   "Si tu utilises une copie de MediaVior installée par quelqu'un d'autre (un ami, une association…), c'est cette personne qui l'exploite : adresse-toi d'abord à elle.":
@@ -664,7 +672,6 @@ window.I18N_EN = {
   "YouTube, pour la recherche de la liste de sons et l'aperçu des vidéos (lecteur":
     "YouTube, for the song list search and video previews (player",
   ") ;": ");",
-  "Google Fonts, pour les polices de l'interface ;": "Google Fonts, for the interface fonts;",
   "PyPI et GitHub, pour les mises à jour automatiques de l'appli et de yt-dlp.": "PyPI and GitHub, for automatic updates of the app and yt-dlp;",
   "seulement si tu relies un téléphone : le relais": "only if you link a phone: the relay",
   "(Cloudflare), qui transmet des messages chiffrés de bout en bout qu'il ne peut pas lire ; les fichiers passent directement du PC au téléphone.":
@@ -682,7 +689,6 @@ window.I18N_EN = {
     "The software is provided “as is”, without warranty. Sites often change how they work: a download can stop working overnight, until yt-dlp is updated.",
   "Chaque personne qui installe MediaVior est responsable de son usage et de la machine qui le fait tourner. L'appli n'a pas de mot de passe : ne l'expose pas sur Internet sans protection devant (Tailscale, reverse proxy avec authentification…).":
     "Everyone who installs MediaVior is responsible for how they use it and for the machine that runs it. The app has no password: don't expose it to the Internet without protection in front of it (Tailscale, a reverse proxy with authentication…).",
-  "Un bug, une faille de sécurité, une question de droit ? Ouvre un ticket sur": "A bug, a security flaw, a legal question? Open an issue on",
   ". Pour une faille de sécurité, utilise plutôt « Report a vulnerability » dans l'onglet": ". For a security flaw, use “Report a vulnerability” in the",
   "du dépôt, pour qu'elle ne soit pas publique avant d'être corrigée.": "tab of the repository instead, so it isn't public before it's fixed.",
   "(Unlicense) : récupération des médias ;": "(Unlicense): fetching media;",
@@ -691,10 +697,10 @@ window.I18N_EN = {
   "(MIT) et": "(MIT) and",
   "(BSD) : le serveur de l'appli ;": "(BSD): the app's server;",
   "(MIT) : utilisé par yt-dlp pour YouTube ;": "(MIT): used by yt-dlp for YouTube;",
-  "polices Fraunces et Inter (SIL Open Font License).": "Fraunces and Inter fonts (SIL Open Font License).",
+  "polices Fraunces, Inter et JetBrains Mono (SIL Open Font License), servies par l'appli elle-même.": "Fraunces, Inter and JetBrains Mono fonts (SIL Open Font License), served by the app itself.",
   "Cette page peut évoluer avec l'appli. La version à jour est toujours celle du dépôt GitHub, avec l'historique de chaque changement.":
     "This page may change along with the app. The up-to-date version is always the one in the GitHub repository, with the history of every change. The French version is the reference.",
-  "Dernière mise à jour : 8 novembre 2026.": "Last updated: November 8, 2026.",
+  "Dernière mise à jour : 1er décembre 2026.": "Last updated: December 1, 2026.",
   // Réglages (version PC)
   "Dossier": "Folder",
   "Quitter MediaVior": "Quit MediaVior",
@@ -705,7 +711,7 @@ window.I18N_EN = {
   "Là où arrivent tes vidéos et tes sons.": "Where your videos and songs land.",
   "Quand je change de dossier, y déplacer aussi les médias déjà rangés": "When I change folders, also move the media already saved",
   "Un dossier pour les sons, un pour les vidéos": "One folder for songs, one for videos",
-  "Les zips restent dans le dossier des médias.": "Zips stay in the media folder.",
+  "Les zips suivent ce qu'ils contiennent : sons ou vidéos.": "Zips follow what they contain: sounds or videos.",
   "Qualité du son": "Sound quality",
   "Pour YouTube Premium (256 kb/s au lieu d'environ 160) et le fichier de l'artiste sur SoundCloud.":
     "For YouTube Premium (256 kb/s instead of about 160) and the artist's own file on SoundCloud.",

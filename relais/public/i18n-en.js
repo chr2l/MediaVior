@@ -185,6 +185,31 @@ window.I18N_EN = {
   "Préférée": "Favorite",
   "Choisir comme qualité préférée": "Make this my favorite quality",
   "Ne plus en faire la qualité préférée": "Remove as favorite quality",
+  // Mentions légales du relais (mentions.html)
+  "Mentions légales · MediaVior": "Legal notice · MediaVior",
+  "Mentions légales": "Legal notice",
+  "← Retour": "← Back",
+  "Éditeur": "Publisher",
+  "Ce relais est édité à titre non professionnel et sans but lucratif par un particulier qui a choisi de rester anonyme, comme le permet l'article 6-III-2 de la loi pour la confiance dans l'économie numérique (LCEN) ; ses coordonnées ont été communiquées à l'hébergeur.":
+    "This relay is published on a non-professional, non-profit basis by a private individual who chose to remain anonymous, as French law allows (LCEN, article 6-III-2); their details were given to the hosting provider.",
+  "Directeur de la publication : l'éditeur.": "Publication director: the publisher.",
+  "Contact, y compris pour toute demande sur tes données :": "Contact, including any request about your data:",
+  "Hébergeur": "Hosting provider",
+  "Cloudflare, Inc., 101 Townsend St, San Francisco, CA 94107, États-Unis, téléphone +1 650 319 8930 (":
+    "Cloudflare, Inc., 101 Townsend St, San Francisco, CA 94107, USA, phone +1 650 319 8930 (",
+  "Code source : GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis (":
+    "Source code: GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, USA (",
+  "dépôt du projet": "project repository",
+  "Données personnelles": "Personal data",
+  "Ce relais sert seulement à relier ton téléphone à MediaVior sur ton PC. Il transmet des messages chiffrés de bout en bout qu'il ne peut pas lire. Les fichiers passent directement du PC au téléphone, sans passer par lui.":
+    "This relay only links your phone to MediaVior on your PC. It passes on end-to-end encrypted messages it can't read. Files go straight from the PC to the phone, not through it.",
+  "Pas de compte, pas de cookie, pas de mesure d'audience, pas de publicité. Ton téléphone garde seulement dans son navigateur la clé qui le relie à ton PC et la langue choisie ; « Oublier ce PC » efface la clé.":
+    "No account, no cookie, no audience tracking, no ads. Your phone only keeps, in its browser, the key that links it to your PC and the chosen language; “Forget this PC” erases the key.",
+  "Comme tout hébergeur, Cloudflare traite des données techniques (adresse IP, navigateur, heure des connexions) pour faire fonctionner et protéger le relais, et garde quelques jours un journal technique. Base légale : l'intérêt légitime à faire marcher le service que tu utilises. Cloudflare peut traiter ces données aux États-Unis ; il adhère au cadre de protection des données UE-États-Unis (Data Privacy Framework).":
+    "Like any host, Cloudflare processes technical data (IP address, browser, connection times) to run and protect the relay, and keeps a technical log for a few days. Legal basis: the legitimate interest in running the service you use. Cloudflare may process this data in the United States; it takes part in the EU-US Data Privacy Framework.",
+  "Tu peux exercer tes droits (accès, effacement, opposition) en écrivant à": "You can exercise your rights (access, erasure, objection) by writing to",
+  ", ou saisir la": ", or complain to the French regulator, the",
+  "Dernière mise à jour : 1er décembre 2026.": "Last updated: December 1, 2026.",
 };
 
 const plural = (n, one, many) => (Number(n) === 1 ? one : many);

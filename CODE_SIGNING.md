@@ -41,7 +41,6 @@ normal visit:
 - the website of each media the user asks to download (YouTube, SoundCloud, Bandcamp…), through
   [yt-dlp](https://github.com/yt-dlp/yt-dlp);
 - YouTube, for the "sound list" search and video previews (`youtube-nocookie.com`);
-- Google Fonts, for the interface fonts;
 - PyPI and GitHub, to check for and download updates of the app and of yt-dlp;
 - only if the user pairs a phone (button "Téléphone"): the pairing relay
   `mediavior-tel.elie.place`, a Cloudflare Worker that forwards end-to-end encrypted messages

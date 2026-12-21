@@ -62,8 +62,6 @@ for _d in (AUDIO_DIR, VIDEO_DIR):
 # même si les fichiers sont ensuite déplacés ailleurs. Hors du dossier des médias (version PC :
 # ~/.mediavior), pour survivre aussi à un changement de dossier.
 STATE_DIR = Path(os.environ.get("MEDIAVIOR_STATE_DIR") or ITEMS_DIR)
-HISTORY_FILE = STATE_DIR / "historique.json"
-HISTORY_LOCK = threading.Lock()
 
 
 def _prepare_items_dir(d: Path) -> None:
@@ -87,6 +85,21 @@ GITHUB_URL = "https://github.com/chr2l/MediaVior"
 # contre les autres sites ouverts dans le navigateur.
 LOCAL_MODE = os.environ.get("MEDIAVIOR_LOCAL") == "1"
 QUIT_HOOK = None  # fourni par mediavior.py pour arrêter le serveur proprement
+TOOLS_REPAIR_HOOK = None  # fourni par mediavior.py : réinstalle streamrip / Votify si leur Python a disparu
+TOOLS_BROKEN_MSG = ("streamrip ou Votify ne trouve plus son Python (dossier effacé ou abîmé). "
+                    "MediaVior le réinstalle tout seul : réessaie dans quelques minutes.")
+
+
+def _tool_broken(text: str) -> bool:
+    """« No Python at … » : le Python de base de l'outil a disparu. Lance la réparation."""
+    if not re.search(r"No Python at|did not find executable at", text or "", re.IGNORECASE):
+        return False
+    if TOOLS_REPAIR_HOOK:
+        try:
+            TOOLS_REPAIR_HOOK()
+        except Exception:
+            pass
+    return True
 # Appli prête à installer (.exe, .dmg, AppImage) : nouvelle version publiée et installation
 APP_UPDATE: Optional[dict] = None
 APP_UPDATE_HOOK = None
@@ -1022,6 +1035,8 @@ def _ytdlp_waiting() -> bool:
 
 def _humanize_error(exc: Exception) -> str:
     raw = re.sub(r"\x1b\[[0-9;]*m", "", str(exc))
+    if _tool_broken(raw):
+        return TOOLS_BROKEN_MSG
     for pattern, message in ERROR_PATTERNS:
         if re.search(pattern, raw, re.IGNORECASE):
             if pattern.startswith("http error 403") and LOCAL_MODE and _ytdlp_waiting():
@@ -1099,12 +1114,36 @@ def _free_name(name: str, folder: Optional[Path] = None) -> Path:
     return target
 
 
+def _zip_kind(media: Path) -> str:
+    """Ce que contient un zip : « audio » (que des sons), « video » (que des vidéos) ou « mixed »."""
+    try:
+        with zipfile.ZipFile(media) as zf:
+            exts = {Path(n).suffix.lower() for n in zf.namelist() if not n.endswith("/")}
+    except (OSError, zipfile.BadZipFile):
+        return "mixed"
+    exts.discard(".txt")  # « Morceaux ratés.txt »
+    if exts and exts <= AUDIO_EXTS:
+        return "audio"
+    if exts and not exts & AUDIO_EXTS:
+        return "video"
+    return "mixed"
+
+
 def _folder_for(media: Path) -> Path:
-    """Dossier où ranger ce média : celui des sons, celui des vidéos, sinon le principal (zips…)."""
+    """Dossier où ranger ce média : celui des sons, celui des vidéos, sinon le principal.
+    Un zip suit ce qu'il contient ; s'il mélange sons et vidéos, il va dans le dossier choisi
+    par la personne (sons d'abord) plutôt que dans le MediaChest par défaut."""
     ext = media.suffix.lower()
+    if ext == ".zip":
+        kind = _zip_kind(media)
+        if kind == "audio":
+            return AUDIO_DIR or DOWNLOAD_DIR
+        if kind == "video":
+            return VIDEO_DIR or DOWNLOAD_DIR
+        return AUDIO_DIR or VIDEO_DIR or DOWNLOAD_DIR
     if ext in AUDIO_EXTS and AUDIO_DIR:
         return AUDIO_DIR
-    if ext not in AUDIO_EXTS and ext != ".zip" and VIDEO_DIR:
+    if ext not in AUDIO_EXTS and VIDEO_DIR:
         return VIDEO_DIR
     return DOWNLOAD_DIR
 
@@ -1180,73 +1219,61 @@ def _cleanup_unfinished() -> None:
             z.unlink(missing_ok=True)
 
 
-def _read_history() -> dict:
-    try:
-        data = json.loads(HISTORY_FILE.read_text("utf-8"))
-        return data if isinstance(data, dict) else {}
-    except (OSError, ValueError):
-        return {}
-
-
-def _write_history(history: dict) -> None:
-    try:
-        STATE_DIR.mkdir(parents=True, exist_ok=True)
-        tmp = HISTORY_FILE.with_suffix(".tmp")
-        tmp.write_text(json.dumps(history, ensure_ascii=False), "utf-8")
-        tmp.replace(HISTORY_FILE)
-    except OSError:
-        pass  # les stats attendront la prochaine fois
-
-
-def _remember(items: list) -> None:
-    """Note chaque média du coffre dans l'historique (ajouts et tailles à jour)."""
-    with HISTORY_LOCK:
-        history = _read_history()
-        changed = False
-        for i in items:
-            entry = {"mode": i["mode"], "size": i["size"], "duration": i.get("duration") or 0,
-                     "created": i["created"]}
-            if history.get(i["id"]) != entry:
-                history[i["id"]] = entry
-                changed = True
-        if changed:
-            _write_history(history)
-
-
-def _forget(item_id: str) -> None:
-    with HISTORY_LOCK:
-        history = _read_history()
-        if history.pop(item_id, None) is not None:
-            _write_history(history)
+def _vault_items() -> list:
+    """Médias du coffre, lus dans les dossiers donnés à l'appli (principal, sons, vidéos,
+    dossiers de musique ajoutés). Un même fichier n'apparaît qu'une fois, même s'il a deux fiches
+    (par ex. un son téléchargé puis rangé à la main dans un dossier de musique ajouté)."""
+    items, seen = [], set()
+    dirs = sorted((d for d in ITEMS_DIR.iterdir() if d.is_dir() and ITEM_ID.match(d.name)),
+                  key=lambda d: bool(_read_meta(d).get("linked")))  # fiche d'origine d'abord
+    for d in dirs:
+        item = _item_view(d)
+        if not item:
+            continue
+        media = _media_file(d)
+        try:
+            key = os.path.normcase(str(media.resolve())) if media else d.name
+        except OSError:
+            key = d.name
+        if key in seen:
+            continue
+        seen.add(key)
+        items.append(item)
+    items.sort(key=lambda i: i["created"], reverse=True)
+    return items
 
 
 @app.get("/api/library")
 async def library():
-    items = [
-        item for d in ITEMS_DIR.iterdir()
-        if d.is_dir() and ITEM_ID.match(d.name) and (item := _item_view(d))
-    ]
-    items.sort(key=lambda i: i["created"], reverse=True)
-    await asyncio.get_running_loop().run_in_executor(None, _remember, items)
-    return items
+    return await asyncio.get_running_loop().run_in_executor(None, _vault_items)
+
+
+def _vault_stats(items: list) -> dict:
+    # Copie du même fichier ailleurs (même nom, même taille) : comptée une seule fois
+    unique, seen = [], set()
+    for i in items:
+        key = (i["filename"].lower(), i["size"])
+        if key not in seen:
+            seen.add(key)
+            unique.append(i)
+    count = {"audio": 0, "video": 0, "archive": 0}
+    for i in unique:
+        count[i["mode"]] = count.get(i["mode"], 0) + 1
+    return {
+        "total": len(unique),
+        "audio": count["audio"], "video": count["video"], "archive": count["archive"],
+        "size": sum(i["size"] or 0 for i in unique),
+        "duration": sum(i.get("duration") or 0 for i in unique),
+        "last": max((i["created"] or 0 for i in unique), default=None),
+    }
 
 
 @app.get("/api/stats")
 async def stats():
-    """Stats du coffre : tout ce qui a été téléchargé, même si les fichiers ont été déplacés
-    ailleurs depuis. Seul « Enlever du coffre » dans l'appli retire un média des stats."""
-    with HISTORY_LOCK:
-        entries = list(_read_history().values())
-    count = {"audio": 0, "video": 0, "archive": 0}
-    for e in entries:
-        count[e.get("mode")] = count.get(e.get("mode"), 0) + 1
-    return {
-        "total": len(entries),
-        "audio": count["audio"], "video": count["video"], "archive": count["archive"],
-        "size": sum(e.get("size") or 0 for e in entries),
-        "duration": sum(e.get("duration") or 0 for e in entries),
-        "last": max((e.get("created") or 0 for e in entries), default=None),
-    }
+    """Stats du coffre : seulement ce qui est dans les dossiers donnés à l'appli, sans doublon.
+    Un fichier déplacé hors de ces dossiers n'est plus compté."""
+    items = await asyncio.get_running_loop().run_in_executor(None, _vault_items)
+    return _vault_stats(items)
 
 
 def _probe(path: Path) -> dict:
@@ -1296,7 +1323,6 @@ async def delete_item(item_id: str):
         media.unlink(missing_ok=True)
     shutil.rmtree(d, ignore_errors=True)
     JOBS.pop(item_id, None)
-    _forget(item_id)
     return {"ok": True}
 
 
@@ -2062,7 +2088,6 @@ def _scan_linked(folder: str) -> dict:
         for path, d in items.items():
             if not Path(path).is_file():
                 shutil.rmtree(d, ignore_errors=True)
-                _forget(d.name)
                 removed += 1
         added = 0
         for media in _audio_files(root):
@@ -2151,7 +2176,6 @@ def _drop_linked(folder: str) -> int:
         items = _linked_items(folder)
         for d in items.values():
             shutil.rmtree(d, ignore_errors=True)
-            _forget(d.name)
         state = _linked_state()
         state["ignored"] = [p for p in state["ignored"] if not (Path(p) == Path(folder) or Path(folder) in Path(p).parents)]
         try:
@@ -3332,6 +3356,8 @@ def _streamrip_write_config(folder: Path, deezer_quality: int = 2) -> Path:
     result = subprocess.run([str(python), "-c", _STREAMRIP_EDIT, str(STREAMRIP_CONFIG), json.dumps(values)],
                             capture_output=True, text=True, timeout=60)
     if result.returncode != 0:
+        if python != Path(sys.executable) and _tool_broken(result.stderr):
+            raise RuntimeError(TOOLS_BROKEN_MSG)
         raise RuntimeError(f"Config de streamrip impossible : {result.stderr.strip()[-200:]}")
     try:
         STREAMRIP_CONFIG.chmod(0o600)  # contient les identifiants
