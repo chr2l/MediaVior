@@ -60,6 +60,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      # Linux : bibliothèques du système dont la fenêtre Qt a besoin, copiées dans l'appli
+      - name: Bibliothèques de la fenêtre (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q libegl1 libxcb-cursor0 libxkbcommon-x11-0 libxcb-icccm4 \
+            libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 libnss3
       - name: Dépendances
         run: |
           python -m pip install --upgrade pip

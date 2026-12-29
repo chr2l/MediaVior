@@ -197,6 +197,16 @@ def check() -> int:
         except Exception as exc:
             print(f"Fenêtre MediaVior : absente ({exc}) ; fenêtre Edge/Chrome à la place")
             ok &= not FROZEN  # l'appli installée doit l'avoir (vérifié à la construction)
+    if not IS_WIN and not IS_MAC:
+        # Fenêtre propre à MediaVior : pywebview et Qt WebEngine (livré dans l'AppImage)
+        try:
+            os.environ.setdefault("QT_API", "pyqt6")
+            import webview  # noqa: F401
+            from qtpy import QtWebChannel, QtWebEngineWidgets  # noqa: F401
+            print("Fenêtre MediaVior : ok")
+        except Exception as exc:
+            print(f"Fenêtre MediaVior : absente ({exc}) ; fenêtre Edge/Chrome à la place")
+            ok &= not FROZEN  # l'appli installée doit l'avoir (vérifié à la construction)
     for tool, needed in (("ffmpeg", True), ("ffprobe", True), ("deno", True), ("tesseract", False)):
         found = shutil.which(tool)
         label = "ok" if found else ("MANQUANT" if needed else "absent (optionnel : lecture des captures)")
@@ -686,12 +696,36 @@ def open_in_browser_tab(url: str) -> bool:
 
 
 def native_window_available() -> bool:
-    """Fenêtre à MediaVior : Windows (pywebview + WebView2, déjà présent sur Windows 10/11)
-    et Mac (pywebview + WebKit, le moteur de Safari)."""
-    if not (IS_WIN or IS_MAC):
-        return False
+    """Fenêtre à MediaVior : Windows (pywebview + WebView2, déjà présent sur Windows 10/11),
+    Mac (pywebview + WebKit, le moteur de Safari) et Linux (pywebview + Qt WebEngine, livré
+    dans l'AppImage ; il faut aussi un écran, X11 ou Wayland)."""
     import importlib.util
-    return importlib.util.find_spec("webview") is not None
+
+    def has(mod: str) -> bool:
+        try:
+            return importlib.util.find_spec(mod) is not None
+        except (ImportError, ValueError):
+            return False
+    if not has("webview"):
+        return False
+    if IS_WIN or IS_MAC:
+        return True
+    return (bool(os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
+            and has("qtpy") and has("PyQt6.QtWebEngineWidgets"))
+
+
+def _linux_dark() -> Optional[bool]:
+    """Linux : thème sombre (True), clair (False), ou inconnu (None) d'après GNOME et la
+    plupart des autres bureaux."""
+    for key in ("color-scheme", "gtk-theme"):
+        try:
+            out = subprocess.run(["gsettings", "get", "org.gnome.desktop.interface", key],
+                                 capture_output=True, text=True, timeout=3)
+        except (OSError, subprocess.SubprocessError):
+            return None
+        if out.returncode == 0 and out.stdout.strip() not in ("", "'default'"):
+            return "dark" in out.stdout.lower()
+    return None
 
 
 def _windows_light_theme() -> bool:
@@ -765,6 +799,57 @@ def _restore_windows_title_bar(hwnd: int) -> None:
 
 
 def native_window(url: str) -> bool:
+    """Ouvre l'appli dans sa propre fenêtre (processus à part MediaVior --fenetre), Windows ou
+    Linux. Renvoie False si c'est impossible ici (il faut alors une fenêtre Edge/Chrome)."""
+    return _native_window_windows(url) if IS_WIN else _native_window_linux(url)
+
+
+def _native_window_linux(url: str) -> bool:
+    """Linux : l'appli dans sa propre fenêtre, avec son icône dans la barre des tâches, comme
+    une vraie appli. Moteur Chromium de Qt WebEngine ; barre du haut du bureau (GNOME, KDE…)."""
+    if not native_window_available():
+        return False
+    dark = _linux_dark()
+    try:
+        os.environ.setdefault("QT_API", "pyqt6")
+        # Bac à sable de Chromium souvent refusé (AppImage, Ubuntu 24.04…) : la fenêtre ne
+        # montre que la page de MediaVior, sur l'ordinateur lui-même.
+        # Bureau en sombre : la page passe en sombre, comme dans un navigateur.
+        flags = os.environ.get("QTWEBENGINE_CHROMIUM_FLAGS", "").split()
+        for flag in ["--no-sandbox"] + (["--force-dark-mode"] if dark else []):
+            if flag not in flags:
+                flags.append(flag)
+        os.environ["QTWEBENGINE_CHROMIUM_FLAGS"] = " ".join(flags)
+        import webview
+        import webview.platforms.qt  # noqa: F401  (une bibliothèque du système qui manque se voit ici)
+    except Exception as exc:
+        print(f"Fenêtre MediaVior indisponible : {exc}", file=sys.stderr)
+        return False
+
+    class Api:
+        """Appelé par la page (local.js). La barre du haut reste celle du bureau."""
+        def fenetre(self):
+            return {"barre": False, "glisser_natif": True, "agrandie": False}
+
+        def fermer(self):  # « Quitter MediaVior »
+            window.destroy()
+
+    bg = "#F3F5F8" if dark is False else "#121821"  # même fond que style.css (--ink)
+    window = webview.create_window("MediaVior", url=url,
+                                   width=1200, height=820, min_size=(420, 560),
+                                   background_color=bg, text_select=True, js_api=Api())
+    webview.settings["ALLOW_DOWNLOADS"] = True  # « Télécharger » depuis la bibliothèque
+    storage = HOME_DIR / "fenetre"  # garde la langue choisie, etc. d'une ouverture à l'autre
+    storage.mkdir(parents=True, exist_ok=True)
+    options = {"gui": "qt", "private_mode": False, "storage_path": str(storage)}
+    icon_file = APP_DIR / "static" / "icons" / "icon-512.png"
+    if icon_file.is_file():
+        options["icon"] = str(icon_file)
+    webview.start(**options)
+    return True
+
+
+def _native_window_windows(url: str) -> bool:
     """Windows : ouvre l'appli dans sa propre fenêtre (pas celle d'un navigateur), comme Discord
     ou Claude : la barre du haut est dessinée par la page (coffre bleu, nom, boutons réduire /
     agrandir / fermer), et Windows garde le redimensionnement par les bords et le glisser.
@@ -948,7 +1033,7 @@ def mac_window(url: str, ready=None) -> bool:
             mac_quit()
 
     bg = "#121821" if _mac_dark() else "#F3F5F8"  # même fond que style.css (--ink)
-    window = webview.create_window("MediaVior Dev" if DEV else "MediaVior",
+    window = webview.create_window("MediaVior",
                                    html=f"<body style='background:{bg}'></body>",
                                    width=1200, height=820, min_size=(420, 560),
                                    background_color=bg, text_select=True, js_api=Api())
@@ -977,10 +1062,10 @@ def mac_window(url: str, ready=None) -> bool:
 
 
 def open_window(url: str) -> None:
-    """Ouvre l'appli : sous Windows dans sa propre fenêtre (processus à part), sinon dans une
-    fenêtre Edge/Chrome sans barre d'adresse, sinon un onglet.
+    """Ouvre l'appli : sous Windows et Linux dans sa propre fenêtre (processus à part), sinon
+    dans une fenêtre Edge/Chrome sans barre d'adresse, sinon un onglet.
     Mac : voir mac_window (appelé par main, sur le fil principal)."""
-    if native_window_available() and IS_WIN:
+    if native_window_available() and not IS_MAC:
         if FROZEN:
             cmd = [sys.executable, "--fenetre", url]
         else:
@@ -989,11 +1074,23 @@ def open_window(url: str) -> None:
                 py = py.with_name("pythonw.exe")  # pas de fenêtre noire
             cmd = [str(py), str(Path(__file__).resolve()), "--fenetre", url]
         try:
-            subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-            return
+            child = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                     creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         except OSError:
-            pass
+            browser_window(url)
+            return
+
+        def watch():
+            # Fenêtre qui plante au démarrage (bibliothèque du système absente…) : on ouvre
+            # quand même l'appli, dans le navigateur.
+            try:
+                code = child.wait(timeout=15)
+            except subprocess.TimeoutExpired:
+                return
+            if code != 0:
+                browser_window(url)
+        threading.Thread(target=watch, daemon=True).start()
+        return
     browser_window(url)
 
 
@@ -1229,7 +1326,7 @@ def main() -> int:
     parser.add_argument("--verifier", action="store_true", help="vérifier l'installation")
     parser.add_argument("--outils", action="store_true",
                         help="installer ou mettre à jour streamrip et Votify (sources avec abonnement)")
-    parser.add_argument("--fenetre", metavar="URL", help=argparse.SUPPRESS)  # fenêtre Windows (open_window)
+    parser.add_argument("--fenetre", metavar="URL", help=argparse.SUPPRESS)  # fenêtre Windows / Linux (open_window)
     args = parser.parse_args()
 
     # Lancé sans console (raccourci Windows) : la sortie va dans le journal
