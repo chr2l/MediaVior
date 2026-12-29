@@ -2396,3 +2396,18 @@ a.yt-results__preview { display: grid; place-items: center; color: var(--paper-d
 .version-pick .btn { margin-top: 0; width: auto; flex: none; }
 .version-dialog .yt-dialog__foot .btn--solid { width: auto; margin-top: 0; flex: none; }
 .version-dialog .yt-dialog__foot .btn--quiet { width: auto; margin-top: 0; }
+
+/* 29/12 : une seule barre (liens ou titres reconnus tout seuls) + bouton Coller */
+.intake-btns { display: flex; gap: 8px; flex: none; }
+.intake-btns .btn { white-space: nowrap; }
+#pasteBtn { display: inline-flex; align-items: center; gap: 6px; }
+#pasteBtn .icon { width: 16px; height: 16px; }
+#intakeKind { margin: 8px 0 0; }
+.intake-screens { margin: 4px 0 0; }
+.intake-screens .btn-link { cursor: pointer; padding: 0; margin: 0; }
+#intake.is-over { border-color: var(--brass); background: color-mix(in srgb, var(--brass) 6%, var(--surface, transparent)); }
+#intake + .way, .way + .way { margin-top: 16px; }
+#batch .field-head .btn-link { margin-left: auto; }
+@media (max-width: 480px) {
+  .intake-btns .btn { flex: 1; justify-content: center; }
+}

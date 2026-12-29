@@ -27,39 +27,20 @@ function clearError() {
 }
 
 // ---------------------------------------------------------------------------
-// Trois façons de télécharger : un lien, plusieurs liens (zip), liste de titres
+// Trois blocs sous la barre : un lien (aperçu), plusieurs liens (zip), titres.
+// Plus d'onglets : chaque bloc s'affiche quand il a quelque chose à montrer.
 // ---------------------------------------------------------------------------
 
-const WAYS = ["lien", "liens", "titres"];
-let currentWay = "lien";
-
-function setWay(name, { focus = false } = {}) {
-  if (!WAYS.includes(name)) name = WAYS[0];
-  currentWay = name;
-  document.querySelectorAll(".ways__btn").forEach((btn) => {
-    const active = btn.dataset.way === name;
-    btn.classList.toggle("is-active", active);
-    btn.setAttribute("aria-selected", String(active));
-  });
-  document.querySelectorAll(".way").forEach((el) => el.classList.toggle("hidden", el.dataset.way !== name));
-  try {
-    localStorage.setItem("mediavior-way", name);
-  } catch (e) {
-    /* navigation privée : tant pis */
-  }
-  if (focus) {
-    const field = { lien: urlInput, liens: batchInput, titres: document.getElementById("sonsInput") }[name];
-    if (field) field.focus();
-  }
+function setWay(name, { scroll = false } = {}) {
+  const el = document.querySelector(`.way[data-way="${name}"]`);
+  if (!el) return;
+  el.classList.remove("hidden");
+  if (scroll) el.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
-document.querySelectorAll(".ways__btn").forEach((btn) =>
-  btn.addEventListener("click", () => setWay(btn.dataset.way, { focus: true })));
-
-try {
-  setWay(localStorage.getItem("mediavior-way") || "lien");
-} catch (e) {
-  setWay("lien");
+function hideWay(name) {
+  const el = document.querySelector(`.way[data-way="${name}"]`);
+  if (el) el.classList.add("hidden");
 }
 
 // ---------------------------------------------------------------------------
@@ -361,8 +342,13 @@ document.addEventListener("visibilitychange", () => {
 window.addEventListener("focus", loadFavorites);
 
 // ---------------------------------------------------------------------------
-// Saisie : un lien → analyse, plusieurs liens → file d'attente
+// Saisie : une seule barre. Ce qui est collé est reconnu tout seul :
+// un lien → analyse, plusieurs liens → zip, un ou plusieurs titres → recherche.
 // ---------------------------------------------------------------------------
+
+const pasteBtn = document.getElementById("pasteBtn");
+const intakeKind = document.getElementById("intakeKind");
+const INTAKE_HINT = intakeKind.textContent;
 
 function extractUrls(text) {
   const tokens = text
@@ -374,31 +360,91 @@ function extractUrls(text) {
   return [...new Set(urls)];
 }
 
+// Une ligne est un lien si elle contient http(s)://, ou si elle n'est qu'une adresse
+// sans espace (youtu.be/…). Sinon c'est un titre à chercher (« Artiste - Titre »).
+function isLinkLine(line) {
+  if (/https?:\/\//i.test(line)) return true;
+  return !/\s/.test(line) && /^([\w-]+\.)+[a-z]{2,}\/\S*$/i.test(line);
+}
+
+// Range ce qui est écrit dans la barre : liens d'un côté, titres de l'autre
+function sortInput(text) {
+  const urls = [];
+  const titles = [];
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim().replace(/^(?:[-*•·]|\d{1,3}[.)])\s+/, ""); // puces et numéros de liste
+    if (!line) continue;
+    if (isLinkLine(line)) urls.push(...extractUrls(line));
+    else titles.push(line);
+  }
+  return { urls: [...new Set(urls)], titles: [...new Set(titles)] };
+}
+
+// Petite phrase sous la barre : ce qui a été reconnu, et le nom du bouton qui va avec
+function describeInput() {
+  const text = urlInput.value.trim();
+  if (!text) {
+    intakeKind.textContent = INTAKE_HINT;
+    analyzeBtn.textContent = t("Analyser");
+    return;
+  }
+  const { urls, titles } = sortInput(text);
+  const parts = [];
+  if (urls.length) parts.push(t(urls.length > 1 ? "{n} liens" : "{n} lien", { n: urls.length }));
+  if (titles.length) parts.push(t(titles.length > 1 ? "{n} titres à chercher" : "{n} titre à chercher", { n: titles.length }));
+  intakeKind.textContent = parts.length ? t("Reconnu : {what}.", { what: parts.join(t(" et ")) }) : INTAKE_HINT;
+  analyzeBtn.textContent = urls.length === 1 && !titles.length ? t("Analyser")
+    : !urls.length ? t("Chercher")
+    : t("Valider");
+}
+
 function autoGrow() {
   urlInput.style.height = "auto";
   urlInput.style.height = `${Math.min(urlInput.scrollHeight + 2, 180)}px`; // + bordures
+  describeInput();
 }
 
-function handleInput() {
+function clearIntake() {
+  urlInput.value = "";
+  autoGrow();
+}
+
+async function handleInput() {
   const text = urlInput.value.trim();
-  if (!text) return;
+  if (!text || analyzing) return;
   clearError();
-  const urls = extractUrls(text);
-  if (urls.length > 1) {
-    // Plusieurs liens collés dans la case « Un lien » : on passe tout seul à « Plusieurs liens »
-    batchInput.value = urls.join("\n");
-    urlInput.value = "";
-    autoGrow();
-    resultEl.classList.add("hidden");
-    setWay("liens");
-    renderBatch();
+  const { urls, titles } = sortInput(text);
+
+  // Un seul lien, rien d'autre : aperçu et choix précis de la qualité
+  if (urls.length === 1 && !titles.length) {
+    analyze(urls[0]);
     return;
   }
-  analyze(urls[0] || text);
+
+  // Plusieurs liens : ajoutés à la liste du zip (un même format pour tous)
+  if (urls.length) {
+    const known = batchUrls();
+    batchInput.value = [...new Set([...known, ...urls])].join("\n");
+    resultEl.classList.add("hidden");
+    renderBatch();
+  }
+  // Titres : ajoutés à la liste de sons, cherchés au clic sur le bouton de la liste
+  if (titles.length) {
+    const ok = await addSons(titles);
+    if (!ok) return; // message d'erreur déjà affiché, on garde le texte
+  }
+  clearIntake();
+  if (urls.length) setWay("liens", { scroll: !titles.length });
+  else setWay("titres", { scroll: true });
 }
 
 urlInput.addEventListener("input", autoGrow);
-urlInput.addEventListener("paste", () => setTimeout(() => { autoGrow(); handleInput(); }, 0));
+// Un texte collé (Ctrl+V) part tout seul : le collage suffit
+urlInput.addEventListener("paste", (e) => {
+  const files = [...(e.clipboardData ? e.clipboardData.files : [])];
+  if (files.some((f) => f.type.startsWith("image/"))) return; // captures : gérées par sons.js
+  setTimeout(() => { autoGrow(); handleInput(); }, 0);
+});
 urlInput.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && !e.shiftKey) {
     e.preventDefault();
@@ -406,6 +452,40 @@ urlInput.addEventListener("keydown", (e) => {
   }
 });
 analyzeBtn.addEventListener("click", handleInput);
+
+// Bouton « Coller » : lit le presse-papier (texte, ou captures d'écran) et lance tout seul
+pasteBtn.addEventListener("click", async () => {
+  clearError();
+  try {
+    if (navigator.clipboard && navigator.clipboard.read) {
+      const images = [];
+      try {
+        for (const item of await navigator.clipboard.read()) {
+          const type = item.types.find((ty) => ty.startsWith("image/"));
+          if (type) images.push(new File([await item.getType(type)], "capture", { type }));
+        }
+      } catch (e) {
+        /* lecture fine refusée : on tente le texte seul juste en dessous */
+      }
+      if (images.length) {
+        readScreens(images);
+        setWay("titres", { scroll: true });
+        return;
+      }
+    }
+    const text = navigator.clipboard ? await navigator.clipboard.readText() : "";
+    if (!text.trim()) {
+      showError(t("Le presse-papier est vide : copie d'abord un lien ou des titres."));
+      return;
+    }
+    urlInput.value = text.trim();
+    autoGrow();
+    handleInput();
+  } catch (e) {
+    urlInput.focus();
+    showError(t("Le navigateur bloque le bouton Coller : fais Ctrl+V (ou appui long > Coller) dans la barre."));
+  }
+});
 
 // ---------------------------------------------------------------------------
 // Un seul lien
@@ -421,6 +501,7 @@ async function analyze(url) {
   analyzeBtn.classList.add("is-loading");
   analyzeBtn.disabled = true;
   resultEl.classList.add("hidden");
+  setWay("lien");
 
   try {
     // playlist : une playlist ou un album entier peut partir dans un zip
@@ -560,6 +641,12 @@ function renderBatch() {
 }
 
 batchInput.addEventListener("input", renderBatch);
+document.getElementById("batchClear").addEventListener("click", () => {
+  batchInput.value = "";
+  batchError.classList.add("hidden");
+  renderBatch();
+  hideWay("liens");
+});
 
 batchBtn.addEventListener("click", async () => {
   const urls = batchUrls();
@@ -570,6 +657,7 @@ batchBtn.addEventListener("click", async () => {
   try {
     await api("/api/links", { method: "POST", body: { urls, ...batchOptions.values() } });
     batchInput.value = "";
+    hideWay("liens");
     startPolling();
     revealQueue();
     showToast(t(urls.length > 1 ? "{n} liens en route : le zip arrivera dans le coffre." : "{n} lien en route : le zip arrivera dans le coffre.", { n: urls.length }));
@@ -1148,7 +1236,6 @@ function consumeSharedLink() {
   if (!shared) return;
   history.replaceState(null, "", location.pathname);
   showView("telecharger");
-  setWay("lien");
   const urls = extractUrls(shared);
   if (!urls.length) {
     showError(t("Aucun lien trouvé dans le contenu partagé."));
