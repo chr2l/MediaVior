@@ -9,6 +9,9 @@ const sonsActions = document.getElementById("sonsActions");
 const sonsFetchBtn = document.getElementById("sonsFetchBtn");
 const sonsFormat = document.getElementById("sonsFormat");
 const sonsHint = document.getElementById("sonsHint");
+const sonsOptions = document.getElementById("sonsOptions");
+const sonsStudio = document.getElementById("sonsStudio");
+const sonsKeywords = document.getElementById("sonsKeywords");
 const sonsZip = document.getElementById("sonsZip");
 const sonsClear = document.getElementById("sonsClear");
 const sonsProgress = document.getElementById("sonsProgress");
@@ -41,6 +44,7 @@ function renderSons() {
   else hideWay("titres");
   sonsClear.classList.toggle("hidden", !n);
   sonsActions.classList.toggle("hidden", !n);
+  sonsOptions.classList.toggle("hidden", !n);
   sonsHint.classList.toggle("hidden", !n);
   sonsFetchBtn.disabled = sonsJobActive;
   sonsFetchBtn.textContent = sonsJobActive
@@ -231,7 +235,10 @@ sonsFetchBtn.addEventListener("click", async () => {
   try {
     await api("/api/sons/fetch", {
       method: "POST",
-      body: { container, audio_quality: quality || null, source: sonsSource.value || "youtube" },
+      body: {
+        container, audio_quality: quality || null, source: sonsSource.value || "youtube",
+        studio: sonsStudio.checked, keywords: sonsKeywords.value.trim().slice(0, 80),
+      },
     });
     sonsJobActive = true;
     sonsMessage("");
@@ -241,6 +248,18 @@ sonsFetchBtn.addEventListener("click", async () => {
     sonsMessage(e.message);
     sonsFetchBtn.disabled = false;
   }
+});
+
+// Version studio et mots-clés : gardés d'une fois sur l'autre
+try {
+  sonsStudio.checked = localStorage.getItem("mediavior-sons-studio") !== "0";
+  sonsKeywords.value = localStorage.getItem("mediavior-sons-keywords") || "";
+} catch (e) { /* stockage bloqué */ }
+sonsStudio.addEventListener("change", () => {
+  try { localStorage.setItem("mediavior-sons-studio", sonsStudio.checked ? "1" : "0"); } catch (e) { /* stockage bloqué */ }
+});
+sonsKeywords.addEventListener("change", () => {
+  try { localStorage.setItem("mediavior-sons-keywords", sonsKeywords.value.trim()); } catch (e) { /* stockage bloqué */ }
 });
 
 // Appelé à chaque rafraîchissement de la file (app.js)

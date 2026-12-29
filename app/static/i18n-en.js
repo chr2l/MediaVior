@@ -184,6 +184,11 @@ window.I18N_EN = {
   "Deezer ne trouve pas cette playlist.": "Deezer can't find this playlist.",
   "Activé : {sites}.": "On: {sites}.",
   "Chercher sur": "Search on",
+  "Version studio (sans clip, live ni remix)": "Studio version (no music video, live or remix)",
+  "Écarte clips, live, remix, versions accélérées, paroles… et préfère le son mis en ligne par la maison de disques.":
+    "Skips music videos, live, remixes, sped-up and lyric versions… and prefers the audio uploaded by the record label.",
+  "Mots-clés en plus (ex. radio edit, remastered)": "Extra keywords (e.g. radio edit, remastered)",
+  "Mots-clés ajoutés à chaque recherche": "Keywords added to every search",
   "FLAC (sans perte)": "FLAC (lossless)",
   "Choisi": "Picked",
   "Choisi ✓": "Picked ✓",
