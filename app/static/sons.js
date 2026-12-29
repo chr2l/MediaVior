@@ -1,10 +1,8 @@
 // Liste de sons : titres écrits ou lus sur des captures, cherchés puis rendus en zip.
 
-const sonsInput = document.getElementById("sonsInput");
-const sonsAddBtn = document.getElementById("sonsAddBtn");
 const sonsFiles = document.getElementById("sonsFiles");
 const sonsFilesBtn = document.getElementById("sonsFilesBtn");
-const sonsDrop = document.getElementById("sonsDrop");
+const sonsDrop = document.getElementById("intake"); // la barre accepte aussi les captures glissées
 const sonsInfo = document.getElementById("sonsInfo");
 const sonsList = document.getElementById("sonsList");
 const sonsActions = document.getElementById("sonsActions");
@@ -30,11 +28,17 @@ const sonsSeenFinished = new Set();
 function sonsMessage(text) {
   sonsInfo.textContent = text || "";
   sonsInfo.classList.toggle("hidden", !text);
+  if (text) setWay("titres");
 }
 
 function renderSons() {
   const n = sons.length;
   setBadge("sons", n);
+  // Le bloc des titres ne s'affiche que s'il a quelque chose à montrer
+  const busy = sonsJobActive || !sonsInfo.classList.contains("hidden")
+    || !sonsProgress.classList.contains("hidden") || !sonsZip.classList.contains("hidden");
+  if (n || busy) setWay("titres");
+  else hideWay("titres");
   sonsClear.classList.toggle("hidden", !n);
   sonsActions.classList.toggle("hidden", !n);
   sonsHint.classList.toggle("hidden", !n);
@@ -98,17 +102,17 @@ async function loadSons() {
   renderSons();
 }
 
-async function addSonsFromText() {
-  const queries = sonsInput.value.split("\n").map((l) => l.trim()).filter(Boolean);
-  if (!queries.length) return;
+// Titres venus de la barre du haut (app.js) : ajoutés à la liste. Renvoie false si raté.
+async function addSons(queries) {
+  if (!queries.length) return true;
   try {
     sons = await api("/api/sons", { method: "POST", body: { queries } });
-    sonsInput.value = "";
-    sonsInput.style.height = "auto";
     sonsMessage("");
     renderSons();
+    return true;
   } catch (e) {
-    sonsMessage(e.message);
+    showError(e.message);
+    return false;
   }
 }
 
@@ -150,18 +154,6 @@ sonsClear.addEventListener("click", async () => {
     renderSons();
   } catch (e) {
     sonsMessage(e.message);
-  }
-});
-
-sonsAddBtn.addEventListener("click", addSonsFromText);
-sonsInput.addEventListener("input", () => {
-  sonsInput.style.height = "auto";
-  sonsInput.style.height = `${Math.min(sonsInput.scrollHeight + 2, 180)}px`;
-});
-sonsInput.addEventListener("keydown", (e) => {
-  if (e.key === "Enter" && !e.shiftKey) {
-    e.preventDefault();
-    addSonsFromText();
   }
 });
 
@@ -277,6 +269,7 @@ function sonsOnJobs(jobs) {
 function showSonsProgress(job) {
   sonsProgress.classList.toggle("hidden", !job);
   if (!job) return;
+  setWay("titres");
   const busy = job.status === "queued" || job.status === "converting";
   sonsProgress.querySelector(".progress").classList.toggle("is-busy", busy);
   sonsProgressFill.style.width = busy ? "100%" : `${job.progress || 0}%`;
@@ -305,6 +298,7 @@ function showZip(job) {
     h("span", { class: "hint" }, t(job.found > 1 ? "{n} sons dans le zip." : "{n} son dans le zip.", { n: job.found }) + missing)
   );
   sonsZip.classList.remove("hidden");
+  setWay("titres");
 }
 
 // ---------------------------------------------------------------------------
