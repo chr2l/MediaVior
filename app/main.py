@@ -433,6 +433,39 @@ async def open_folder():
     return {"ok": True}
 
 
+def _reveal_in_explorer(media: Path) -> None:
+    """Ouvre le dossier du fichier, le fichier déjà sélectionné quand le système le permet."""
+    if sys.platform.startswith("win"):
+        # Un chemin Windows ne peut pas contenir de guillemet : la commande reste sûre
+        subprocess.Popen(f'explorer /select,"{media}"')
+    elif sys.platform == "darwin":
+        subprocess.Popen(["open", "-R", str(media)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    else:
+        try:  # gestionnaires de fichiers Linux courants (Nautilus, Dolphin, Nemo…)
+            subprocess.run(
+                ["dbus-send", "--session", "--print-reply", "--dest=org.freedesktop.FileManager1",
+                 "/org/freedesktop/FileManager1", "org.freedesktop.FileManager1.ShowItems",
+                 f"array:string:{media.as_uri()}", "string:"],
+                check=True, timeout=5, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except Exception:
+            try:
+                _show_in_explorer(media.parent)
+            except OSError:
+                raise HTTPException(status_code=500, detail="Impossible d'ouvrir le dossier sur cet ordinateur.")
+
+
+@app.post("/api/local/reveal/{item_id}")
+async def reveal_item(item_id: str):
+    """Bouton dossier du coffre : montre le fichier dans l'explorateur de l'ordinateur."""
+    _local_only()
+    _item_or_404(item_id)
+    media = _media_file(_item_dir(item_id))
+    if not media:
+        raise HTTPException(status_code=404, detail="Fichier introuvable : il a peut-être été déplacé ou effacé.")
+    _reveal_in_explorer(media)
+    return {"ok": True}
+
+
 class OpenLinkRequest(BaseModel):
     url: str
 

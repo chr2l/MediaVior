@@ -18,7 +18,7 @@
 <script src="/static/i18n-en.js?v={{ v }}"></script>
 <script src="/static/i18n.js?v={{ v }}"></script>
 </head>
-<body class="shell"{% if apercu %} data-apercu{% endif %}>
+<body class="shell"{% if apercu %} data-apercu{% endif %}{% if local %} data-local{% endif %}>
 {% if local %}
 <!-- Barre du haut dessinée par la page : fenêtre Windows de MediaVior (avec ses boutons), ou
      appli installée dans Edge/Chrome. Cachée ailleurs (style.css, .titlebar ; local.js) -->
