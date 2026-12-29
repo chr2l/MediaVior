@@ -5,6 +5,7 @@ build/build.json (version de l'appli et de yt-dlp inclus).
     python packaging/prepare.py 1.2.0
 """
 import json
+import os
 import shutil
 import sys
 from importlib.metadata import version
@@ -30,6 +31,10 @@ def main() -> None:
         dest.chmod(0o755)
         print(f"{dest.name} : {dest.stat().st_size // 1_000_000} Mo")
     info = {"version": app_version, "yt_dlp": version("yt-dlp")}
+    # Version dev privée (construite depuis la branche dev) : MEDIAVIOR_CANAL=dev, et le commit
+    # construit, pour savoir quelles PR elle contient (voir app/version_dev.py)
+    if os.environ.get("MEDIAVIOR_CANAL") == "dev":
+        info.update(canal="dev", commit=os.environ.get("GITHUB_SHA", ""))
     (BUILD / "build.json").write_text(json.dumps(info), encoding="utf-8")
     print(info)
 

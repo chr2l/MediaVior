@@ -5,10 +5,14 @@ name: Installeurs (Windows, Mac, Linux)
 #   la voient et proposent la mise à jour. Aussi MediaVior-extension.zip (Chrome, Brave, Edge…)
 #   et MediaVior-Firefox.xpi, l'extension Firefox signée par Mozilla (« non listée », hors
 #   catalogue), avec firefox-updates.json pour ses mises à jour automatiques.
+# - À chaque push sur dev : construit la version dev privée (Windows seulement), « MediaVior Dev ».
+#   Elle n'est PAS publiée dans Releases : elle reste dans les fichiers de la construction
+#   (Actions), que seul un compte GitHub connecté peut télécharger. L'appli dev se met à jour
+#   avec (jeton GitHub, voir app/version_dev.py). Les appli publiques ne la voient jamais.
 # - Lancé à la main (onglet Actions → Run workflow) : construit seulement, pour essayer.
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
     paths-ignore: ["docs/**", "relais/**", "*.md"]
   workflow_dispatch:
 
@@ -24,26 +28,33 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       v: ${{ steps.v.outputs.v }}
+      canal: ${{ steps.v.outputs.canal }}
+      matrix: ${{ steps.v.outputs.matrix }}
     steps:
       # Version = date + numéro de construction (ex. 2026.11.9.12), toujours croissante
       - id: v
-        run: echo "v=$(date -u +%Y.%-m.%-d).${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "v=$(date -u +%Y.%-m.%-d).${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+          win='{"os":"windows-latest","asset":"MediaVior-Windows.exe"}'
+          if [ "$GITHUB_REF" = "refs/heads/dev" ]; then
+            echo "canal=dev" >> "$GITHUB_OUTPUT"
+            echo 'matrix={"include":[{"os":"windows-latest","asset":"MediaVior-Dev-Windows.exe"}]}' >> "$GITHUB_OUTPUT"
+          else
+            echo "canal=public" >> "$GITHUB_OUTPUT"
+            echo "matrix={\"include\":[$win,{\"os\":\"macos-latest\",\"asset\":\"MediaVior-Mac.dmg\"},{\"os\":\"ubuntu-22.04\",\"asset\":\"MediaVior-Linux.AppImage\"}]}" >> "$GITHUB_OUTPUT"
+          fi
 
   build:
     needs: version
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - os: windows-latest
-            asset: MediaVior-Windows.exe
-          - os: macos-latest  # puces Apple (M1 et suivantes)
-            asset: MediaVior-Mac.dmg
-          - os: ubuntu-22.04  # ancienne base = compatible avec plus de Linux
-            asset: MediaVior-Linux.AppImage
+      # Windows, Mac (macos-latest : puces Apple) et Linux (ubuntu-22.04 : ancienne base =
+      # compatible avec plus de Linux) ; seulement Windows pour la version dev
+      matrix: ${{ fromJSON(needs.version.outputs.matrix) }}
     runs-on: ${{ matrix.os }}
     env:
       VERSION: ${{ needs.version.outputs.v }}
+      MEDIAVIOR_CANAL: ${{ needs.version.outputs.canal }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -68,9 +79,11 @@ jobs:
       - name: Installeur Windows
         if: runner.os == 'Windows'
         run: |
-          iscc /DVersion=${{ env.VERSION }} packaging\windows.iss
+          $dev = if ($env:MEDIAVIOR_CANAL -eq "dev") { "/DDev=1" } else { "/DPublic=1" }
+          iscc /DVersion=${{ env.VERSION }} $dev packaging\windows.iss
+          if ($LASTEXITCODE -ne 0) { exit 1 }
           $p = Start-Process -FilePath dist\MediaVior\MediaVior.exe -ArgumentList "--verifier" -Wait -PassThru
-          Get-Content "$env:USERPROFILE\.mediavior\mediavior.log" -ErrorAction SilentlyContinue
+          Get-Content "$env:USERPROFILE\.mediavior*\mediavior.log" -ErrorAction SilentlyContinue
           if ($p.ExitCode -ne 0) { exit 1 }
 
       - name: Image disque Mac
@@ -98,12 +111,14 @@ jobs:
           name: ${{ matrix.asset }}
           path: dist/${{ matrix.asset }}
           if-no-files-found: error
+          retention-days: ${{ needs.version.outputs.canal == 'dev' && 30 || 90 }}
 
   # Extension Firefox : signée par Mozilla en « non listée » (pas dans le catalogue, gratuit et
   # automatique). Il faut les secrets AMO_JWT_ISSUER et AMO_JWT_SECRET du dépôt (clés d'API du
   # compte addons.mozilla.org). Sans eux, ou si Mozilla refuse, la version sort sans le .xpi.
   firefox:
     needs: version
+    if: needs.version.outputs.canal != 'dev'
     runs-on: ubuntu-latest
     continue-on-error: true
     steps:
@@ -137,7 +152,9 @@ jobs:
 
   release:
     # Publie même si l'extension Firefox n'a pas pu être signée
-    if: github.event_name == 'push' && !cancelled() && needs.build.result == 'success'
+    if: >-
+      github.event_name == 'push' && github.ref == 'refs/heads/main' && !cancelled() &&
+      needs.build.result == 'success'
     needs: [version, build, firefox]
     runs-on: ubuntu-latest
     permissions:

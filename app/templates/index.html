@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>MediaVior</title>
+<title>{% if dev %}MediaVior Dev{% else %}MediaVior{% endif %}</title>
 <meta name="theme-color" content="#121821" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#F3F5F8" media="(prefers-color-scheme: light)">
 <link rel="manifest" href="/manifest.webmanifest?v={{ v }}">
@@ -251,6 +251,7 @@
     {% if local %}
     <!-- Boutons de la version PC, en bas du panneau -->
     <footer class="side__foot">
+      {% if dev %}<button type="button" class="btn btn--ghost btn--sm side__dev" id="devBtn"><span data-icon="check"></span>Version dev : tester et mettre en ligne</button>{% endif %}
       <div class="side__tools">
         <button type="button" class="side-tool" id="phoneBtn" title="Envoyer des liens depuis ton téléphone"><span data-icon="phone"></span>Téléphone</button>
         <button type="button" class="side-tool" id="extBtn" title="Envoyer des liens depuis ton navigateur"><span data-icon="puzzle"></span>Navigateur</button>
@@ -632,6 +633,47 @@
   </section>
 </dialog>
 
+{% if dev %}
+<!-- Version dev privée : PR à tester, puis mise en ligne (app/version_dev.py, static/dev.js) -->
+<dialog class="yt-dialog settings-dialog dev-dialog" id="devDialog" aria-labelledby="devTitle">
+  <div class="yt-dialog__head">
+    <div class="yt-dialog__heading">
+      <h2 class="panel__title" id="devTitle">Version dev</h2>
+      <p class="hint">Cette appli est construite depuis la branche dev, juste pour toi. Teste chaque PR
+        ici, coche-la, puis mets tout en ligne : la version publique se construit alors pour tout le monde.</p>
+    </div>
+    <button type="button" class="icon-btn" id="devClose" aria-label="Fermer" title="Fermer"></button>
+  </div>
+  <section class="set-group" id="devTokenBox" aria-labelledby="devTokenTitle" hidden>
+    <h3 class="set-group__title" id="devTokenTitle"><span data-icon="lock"></span>Jeton GitHub</h3>
+    <div class="set-card">
+      <div class="set-item">
+        <div class="set-item__text">
+          <span class="set-item__name">Une seule fois : relie l'appli à ton compte GitHub</span>
+          <span class="set-item__desc">1. Ouvre la page GitHub ci-dessous (les droits sont déjà cochés). 2. Dans « Repository access », choisis « Only select repositories » puis MediaVior. 3. Clique sur « Generate token », copie le jeton et colle-le ici. Il reste sur ce PC.</span>
+        </div>
+        <a class="btn btn--ghost btn--sm" id="devTokenLink" target="_blank" rel="noopener">Ouvrir GitHub</a>
+        <div class="dev-token set-item__full">
+          <input type="password" id="devTokenInput" autocomplete="off" placeholder="github_pat_…" aria-label="Jeton GitHub">
+          <button type="button" class="btn btn--solid btn--sm" id="devTokenSave">Enregistrer</button>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="set-group" id="devListBox" aria-labelledby="devListTitle" hidden>
+    <h3 class="set-group__title" id="devListTitle"><span data-icon="list"></span>À mettre en ligne</h3>
+    <p class="hint" id="devBuild" role="status"></p>
+    <ul class="dev-prs" id="devPrs"></ul>
+    <div class="yt-dialog__foot">
+      <button type="button" class="btn btn--quiet btn--sm" id="devForget">Oublier le jeton</button>
+      <button type="button" class="btn btn--ghost btn--sm" id="devReload">Actualiser</button>
+      <button type="button" class="btn btn--solid btn--sm" id="devPublish" disabled>Mettre en ligne</button>
+    </div>
+  </section>
+  <p class="hint" id="devMsg" role="status" hidden></p>
+</dialog>
+{% endif %}
+
 <!-- Avertissement avant d'activer une connexion ou un compte (conditions des sites, responsabilité) -->
 <dialog class="yt-dialog risk-dialog" id="riskDialog" aria-labelledby="riskTitle">
   <div class="yt-dialog__head">
@@ -693,5 +735,6 @@
 <script src="/static/tags.js?v={{ v }}"></script>
 <script src="/static/local.js?v={{ v }}"></script>
 {% if local %}<script src="/static/liens.js?v={{ v }}"></script>{% endif %}
+{% if dev %}<script src="/static/dev.js?v={{ v }}"></script>{% endif %}
 </body>
 </html>
