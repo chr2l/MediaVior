@@ -511,6 +511,8 @@ class SettingsRequest(BaseModel):
     qobuz_password: Optional[str] = Field(None, max_length=200)
     deezer_arl: Optional[str] = Field(None, max_length=500)
     spotify_sp_dc: Optional[str] = Field(None, max_length=1000)
+    # Accueil du premier lancement fini ou passé : ne plus le montrer
+    welcome_done: Optional[bool] = None
     # Accord donné dans la fenêtre d'avertissement : obligatoire pour activer une connexion ou un compte
     accept_risks: bool = False
 
@@ -535,14 +537,24 @@ def _window_state() -> Optional[dict]:
         return None
 
 
+# Accueil du premier lancement (accueil.js) : montré tant que la personne ne l'a ni fini ni passé.
+# Une appli déjà utilisée (médias rangés ou format préféré choisi) ne le montre pas d'elle-même.
+WELCOME_FILE = STATE_DIR / "accueil.json"
+
+
+def _welcome_needed(count: int) -> bool:
+    return not WELCOME_FILE.exists() and not PREFS_FILE.exists() and not count
+
+
 def _settings() -> dict:
+    count = sum(1 for d in ITEMS_DIR.iterdir() if d.is_dir() and ITEM_ID.match(d.name))
     return {"folder": str(DOWNLOAD_DIR), "autostart": _autostart_state(), "version": APP_VERSION,
             "window": _window_state(),
             "audio_folder": str(AUDIO_DIR) if AUDIO_DIR else None,
             "video_folder": str(VIDEO_DIR) if VIDEO_DIR else None,
             "login_browser": _login_browser(), "login_error": LOGIN_STATE["error"],
             "streamrip": _streamrip_state(),
-            "count": sum(1 for d in ITEMS_DIR.iterdir() if d.is_dir() and ITEM_ID.match(d.name))}
+            "count": count, "welcome": _welcome_needed(count)}
 
 
 def _change_folder(new: Path, move: bool) -> None:
@@ -604,6 +616,12 @@ def _writable_folder(raw: str) -> Path:
 async def save_settings(payload: SettingsRequest):
     global AUDIO_DIR, VIDEO_DIR
     _local_only()
+    if payload.welcome_done:
+        try:
+            STATE_DIR.mkdir(parents=True, exist_ok=True)
+            WELCOME_FILE.write_text(json.dumps({"fait": int(time.time())}), "utf-8")
+        except OSError:
+            pass  # au pire, l'accueil revient au prochain lancement
     if payload.autostart is not None:
         if not AUTOSTART_HOOK:
             raise HTTPException(status_code=400, detail="Le lancement au démarrage n'est pas possible ici.")

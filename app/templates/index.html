@@ -694,6 +694,13 @@
           <option value="en" lang="en">English</option>
         </select>
       </div>
+      <div class="set-item">
+        <div class="set-item__text">
+          <span class="set-item__name">Accueil</span>
+          <span class="set-item__desc">Les réglages du premier lancement, étape par étape.</span>
+        </div>
+        <button type="button" class="btn btn--ghost btn--sm" id="settingsWelcome">Revoir l'accueil</button>
+      </div>
     </div>
   </section>
 
@@ -756,6 +763,158 @@
 </dialog>
 {% endif %}
 
+<!-- Accueil du premier lancement (accueil.js) : formats préférés, dossiers, autres réglages.
+     Chaque étape se passe ; tout se change ensuite dans Réglages (bouton « Revoir l'accueil »). -->
+<dialog class="yt-dialog settings-dialog welcome-dialog" id="welcomeDialog" aria-labelledby="welcomeTitle">
+  <div class="welcome__top">
+    <ol class="welcome__dots" id="welcomeDots" aria-hidden="true"><li></li><li></li><li></li><li></li><li></li></ol>
+    <button type="button" class="btn-link welcome__skip" id="welcomeSkip">Passer le didacticiel</button>
+  </div>
+
+  <section class="welcome__step" data-step="0">
+    <h2 class="panel__title" id="welcomeTitle">Bienvenue dans MediaVior</h2>
+    <p class="hint">Quelques réglages rapides pour que tout arrive comme tu veux : ton format préféré pour
+      les sons et les vidéos, l'endroit où les ranger, et deux ou trois options. Une minute, pas plus.</p>
+    <div class="set-card">
+      <div class="set-item">
+        <label class="set-item__text" for="welcomeLang"><span class="set-item__name">Langue</span></label>
+        <select id="welcomeLang" class="set-select set-select--short">
+          <option value="fr" lang="fr">Français</option>
+          <option value="en" lang="en">English</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <section class="welcome__step" data-step="1" hidden>
+    <h2 class="panel__title">Tes formats préférés</h2>
+    <p class="hint">Ils seront choisis d'avance à chaque téléchargement, ici, dans l'extension et sur le
+      téléphone. Tu pourras toujours en prendre un autre au cas par cas (le signet à côté d'un format).</p>
+    <div class="set-card">
+      <div class="set-item">
+        <label class="set-item__text" for="welcomeAudio">
+          <span class="set-item__name"><span data-icon="music"></span> Format des sons</span>
+          <span class="set-item__desc">MP3 se lit partout. FLAC, WAV et AIFF gardent toute la qualité, mais pèsent plus lourd.</span>
+        </label>
+        <select id="welcomeAudio" class="set-select">
+          <option value="original">Meilleure qualité du site</option>
+          <option value="mp3">MP3 · le plus compatible</option>
+          <option value="flac">FLAC · sans perte</option>
+          <option value="wav">WAV · non compressé</option>
+          <option value="aiff">AIFF · pour le DJing</option>
+        </select>
+      </div>
+      <div class="set-item">
+        <label class="set-item__text" for="welcomeVideo">
+          <span class="set-item__name"><span data-icon="film"></span> Format des vidéos</span>
+          <span class="set-item__desc">MP4 se lit partout. MOV pour les appareils Apple et le montage.</span>
+        </label>
+        <select id="welcomeVideo" class="set-select">
+          <option value="original">Original · meilleure qualité</option>
+          <option value="mp4">MP4 · lisible partout</option>
+          <option value="mov">MOV · Apple et montage</option>
+        </select>
+      </div>
+      <div class="set-item">
+        <label class="set-item__text" for="welcomeQuality">
+          <span class="set-item__name">Qualité des vidéos</span>
+          <span class="set-item__desc">Si une vidéo n'existe pas dans cette qualité, MediaVior prend la plus proche en dessous.</span>
+        </label>
+        <select id="welcomeQuality" class="set-select">
+          <option value="">Meilleure disponible</option>
+          <option value="2160">4K (2160p)</option>
+          <option value="1440">1440p</option>
+          <option value="1080">1080p</option>
+          <option value="720">720p</option>
+          <option value="480">480p</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <section class="welcome__step" data-step="2" hidden>
+    <h2 class="panel__title">Où ranger tes médias</h2>
+    <p class="hint">Choisis un dossier pour tout, ou un dossier pour les sons et un autre pour les vidéos.</p>
+    <div class="set-card">
+      <div class="set-item">
+        <div class="set-item__text">
+          <span class="set-item__name">Dossier des médias</span>
+          <span class="set-item__desc">Là où arrivent tes vidéos et tes sons.</span>
+        </div>
+        <button type="button" class="btn btn--ghost btn--sm" id="welcomePick">Changer</button>
+        <code class="settings-path set-item__full" id="welcomeFolder"></code>
+      </div>
+      <div class="set-item">
+        <label class="set-item__text" for="welcomeSplit">
+          <span class="set-item__name">Un dossier pour les sons, un pour les vidéos</span>
+          <span class="set-item__desc">Les zips suivent ce qu'ils contiennent : sons ou vidéos.</span>
+        </label>
+        <input type="checkbox" class="set-switch" role="switch" id="welcomeSplit">
+        <div class="settings-kinds set-item__full" id="welcomeKinds" hidden>
+          <div class="settings-kind">
+            <span class="settings-kind__label"><span data-icon="music"></span>Sons</span>
+            <code class="settings-path" id="welcomeAudioFolder"></code>
+            <button type="button" class="btn btn--quiet btn--sm" data-welcome-kind="audio">Changer</button>
+          </div>
+          <div class="settings-kind">
+            <span class="settings-kind__label"><span data-icon="film"></span>Vidéos</span>
+            <code class="settings-path" id="welcomeVideoFolder"></code>
+            <button type="button" class="btn btn--quiet btn--sm" data-welcome-kind="video">Changer</button>
+          </div>
+        </div>
+      </div>
+      <div class="set-item">
+        <div class="set-item__text">
+          <span class="set-item__name">Tu as déjà de la musique sur ce PC ?</span>
+          <span class="set-item__desc">Ajoute son dossier : ses sons apparaissent dans le coffre, sans être copiés ni déplacés.</span>
+        </div>
+        <button type="button" class="btn btn--ghost btn--sm" id="welcomeMusic">Ajouter un dossier</button>
+        <ul class="settings-linked set-item__full" id="welcomeLinked"></ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="welcome__step" data-step="3" hidden>
+    <h2 class="panel__title">Encore deux ou trois choses</h2>
+    <p class="hint">Facultatif : tout ça se fait aussi plus tard.</p>
+    <div class="set-card">
+      <div class="set-item" id="welcomeAutostartRow">
+        <label class="set-item__text" for="welcomeAutostart">
+          <span class="set-item__name">Lancer MediaVior au démarrage de l'ordinateur</span>
+          <span class="set-item__desc">En arrière-plan, sans fenêtre : le téléphone et l'extension marchent tout de suite.</span>
+        </label>
+        <input type="checkbox" class="set-switch" role="switch" id="welcomeAutostart">
+      </div>
+      <div class="set-item">
+        <div class="set-item__text">
+          <span class="set-item__name">Ton navigateur, relié à MediaVior</span>
+          <span class="set-item__desc">Un bouton MediaVior sur YouTube, SoundCloud, Spotify… pour télécharger sans copier de lien.</span>
+        </div>
+        <button type="button" class="btn btn--ghost btn--sm" id="welcomeExt"><span data-icon="puzzle"></span>Installer</button>
+      </div>
+      <div class="set-item">
+        <div class="set-item__text">
+          <span class="set-item__name">Ton téléphone</span>
+          <span class="set-item__desc">Partage un lien depuis ton téléphone : le média arrive sur ce PC, puis sur ton téléphone.</span>
+        </div>
+        <button type="button" class="btn btn--ghost btn--sm" id="welcomePhone"><span data-icon="phone"></span>Relier</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="welcome__step" data-step="4" hidden>
+    <h2 class="panel__title">C'est prêt</h2>
+    <p class="hint">Colle un lien ou des titres dans la barre du haut, et MediaVior s'occupe du reste.
+      Tous ces choix se changent quand tu veux dans Réglages.</p>
+  </section>
+
+  <div class="yt-dialog__foot">
+    <button type="button" class="btn btn--ghost btn--sm" id="welcomeBack" hidden>Retour</button>
+    <span></span>
+    <button type="button" class="btn btn--solid btn--sm" id="welcomeNext" autofocus>Commencer</button>
+  </div>
+</dialog>
+
 <!-- Avertissement avant d'activer une connexion ou un compte (conditions des sites, responsabilité) -->
 <dialog class="yt-dialog risk-dialog" id="riskDialog" aria-labelledby="riskTitle">
   <div class="yt-dialog__head">
@@ -817,6 +976,7 @@
 <script src="/static/tags.js?v={{ v }}"></script>
 <script src="/static/version.js?v={{ v }}"></script>
 <script src="/static/local.js?v={{ v }}"></script>
+{% if local %}<script src="/static/accueil.js?v={{ v }}"></script>{% endif %}
 {% if local %}<script src="/static/liens.js?v={{ v }}"></script>{% endif %}
 {% if dev %}<script src="/static/dev.js?v={{ v }}"></script>{% endif %}
 </body>
