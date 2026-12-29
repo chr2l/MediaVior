@@ -31,10 +31,10 @@ def main() -> None:
         dest.chmod(0o755)
         print(f"{dest.name} : {dest.stat().st_size // 1_000_000} Mo")
     info = {"version": app_version, "yt_dlp": version("yt-dlp")}
-    # Version dev privée (construite depuis la branche dev) : MEDIAVIOR_CANAL=dev, et le commit
-    # construit, pour savoir quelles PR elle contient (voir app/version_dev.py)
-    if os.environ.get("MEDIAVIOR_CANAL") == "dev":
-        info.update(canal="dev", commit=os.environ.get("GITHUB_SHA", ""))
+    # Commit construit (pour savoir quelles PR une version contient, voir app/version_dev.py), et
+    # canal « dev » pour une construction de la branche dev (accès admin seulement)
+    info["commit"] = os.environ.get("GITHUB_SHA", "")
+    info["canal"] = "dev" if os.environ.get("MEDIAVIOR_CANAL") == "dev" else "public"
     (BUILD / "build.json").write_text(json.dumps(info), encoding="utf-8")
     print(info)
 

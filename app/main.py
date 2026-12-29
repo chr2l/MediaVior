@@ -84,7 +84,6 @@ GITHUB_URL = "https://github.com/chr2l/MediaVior"
 # pas sur un serveur. Ajoute « Ouvrir le dossier » et « Quitter », et protège l'API
 # contre les autres sites ouverts dans le navigateur.
 LOCAL_MODE = os.environ.get("MEDIAVIOR_LOCAL") == "1"
-DEV_MODE = LOCAL_MODE and os.environ.get("MEDIAVIOR_CANAL") == "dev"  # version dev privée
 QUIT_HOOK = None  # fourni par mediavior.py pour arrêter le serveur proprement
 TOOLS_REPAIR_HOOK = None  # fourni par mediavior.py : réinstalle streamrip / Votify si leur Python a disparu
 TOOLS_BROKEN_MSG = ("streamrip ou Votify ne trouve plus son Python (dossier effacé ou abîmé). "
@@ -230,15 +229,13 @@ if APERCU:
 if LOCAL_MODE:
     import jumelage  # app/jumelage.py : téléphone jumelé (QR code), version PC seulement
     app.include_router(jumelage.router)
-    if DEV_MODE:
-        import version_dev  # app/version_dev.py : PR testées et mise en ligne (version dev privée)
-        app.include_router(version_dev.router)
+    import version_dev  # app/version_dev.py : accès admin (dev, PR testées, mise en ligne)
+    app.include_router(version_dev.router)
 
 
 app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
 templates = Jinja2Templates(directory=BASE_DIR / "templates")
 templates.env.globals["local"] = LOCAL_MODE  # version PC : toutes les pages le savent (liens.js)
-templates.env.globals["dev"] = DEV_MODE  # version dev privée : bouton « Version dev »
 
 
 # ---------------------------------------------------------------------------
@@ -848,9 +845,7 @@ async def pick_folder(payload: Optional[PickFolder] = None):
 EXTENSION_SOURCE = next((p for p in (BASE_DIR.parent / "extension", BASE_DIR / "extension")
                          if (p / "manifest.json").is_file()), None)
 _DOCUMENTS = Path.home() / "Documents"
-# Version dev : son propre dossier, pour ne pas remplacer l'extension de la vraie appli
-EXTENSION_TARGET = (_DOCUMENTS if _DOCUMENTS.is_dir() else Path.home()) / (
-    "MediaVior extension dev" if DEV_MODE else "MediaVior extension")
+EXTENSION_TARGET = (_DOCUMENTS if _DOCUMENTS.is_dir() else Path.home()) / "MediaVior extension"
 
 
 def _copy_extension() -> None:

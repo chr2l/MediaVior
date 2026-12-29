@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>{% if dev %}MediaVior Dev{% else %}MediaVior{% endif %}</title>
+<title>MediaVior</title>
 <meta name="theme-color" content="#121821" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#F3F5F8" media="(prefers-color-scheme: light)">
 <link rel="manifest" href="/manifest.webmanifest?v={{ v }}">
@@ -253,7 +253,7 @@
     {% if local %}
     <!-- Boutons de la version PC, en bas du panneau -->
     <footer class="side__foot">
-      {% if dev %}<button type="button" class="btn btn--ghost btn--sm side__dev" id="devBtn"><span data-icon="check"></span>Version dev : tester et mettre en ligne</button>{% endif %}
+      <button type="button" class="btn btn--ghost btn--sm side__dev" id="devBtn" hidden><span data-icon="check"></span>Version dev : tester et mettre en ligne</button>
       <div class="side__tools">
         <button type="button" class="side-tool" id="phoneBtn" title="Envoyer des liens depuis ton téléphone"><span data-icon="phone"></span>Téléphone</button>
         <button type="button" class="side-tool" id="extBtn" title="Envoyer des liens depuis ton navigateur"><span data-icon="puzzle"></span>Navigateur</button>
@@ -722,14 +722,16 @@
   </section>
 </dialog>
 
-{% if dev %}
-<!-- Version dev privée : PR à tester, puis mise en ligne (app/version_dev.py, static/dev.js) -->
+{% if local %}
+<!-- Accès admin (mainteneur) : jeton GitHub, bascule sur dev, PR à tester, puis mise en ligne
+     (app/version_dev.py, static/dev.js). Caché : cinq clics sur le numéro de version des Réglages. -->
 <dialog class="yt-dialog settings-dialog dev-dialog" id="devDialog" aria-labelledby="devTitle">
   <div class="yt-dialog__head">
     <div class="yt-dialog__heading">
-      <h2 class="panel__title" id="devTitle">Version dev</h2>
-      <p class="hint">Cette appli est construite depuis la branche dev, juste pour toi. Teste chaque PR
-        ici, coche-la, puis mets tout en ligne : la version publique se construit alors pour tout le monde.</p>
+      <h2 class="panel__title" id="devTitle">Accès admin</h2>
+      <p class="hint">Avec ton jeton GitHub, MediaVior suit la branche dev (sur Windows). Teste chaque PR
+        ici, coche-la, puis mets tout en ligne : la version publique se construit alors pour tout le
+        monde. Efface le jeton pour revenir à la version publique.</p>
     </div>
     <button type="button" class="icon-btn" id="devClose" aria-label="Fermer" title="Fermer"></button>
   </div>
@@ -978,6 +980,6 @@
 <script src="/static/local.js?v={{ v }}"></script>
 {% if local %}<script src="/static/accueil.js?v={{ v }}"></script>{% endif %}
 {% if local %}<script src="/static/liens.js?v={{ v }}"></script>{% endif %}
-{% if dev %}<script src="/static/dev.js?v={{ v }}"></script>{% endif %}
+{% if local %}<script src="/static/dev.js?v={{ v }}"></script>{% endif %}
 </body>
 </html>
