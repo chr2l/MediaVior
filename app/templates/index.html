@@ -85,36 +85,31 @@
       </section>
       {% endif %}
 
-      <div class="ways" role="tablist" aria-label="Façon de télécharger">
-        <button type="button" class="ways__btn is-active" role="tab" data-way="lien" aria-selected="true">
-          <span class="ways__icon tint tint--accent" data-icon="link"></span>
-          <span class="ways__text"><strong>Un lien</strong><small>Choix précis de la qualité</small></span>
-        </button>
-        <button type="button" class="ways__btn" role="tab" data-way="liens" aria-selected="false">
-          <span class="ways__icon tint tint--zip" data-icon="box"></span>
-          <span class="ways__text"><strong>Plusieurs liens</strong><small>Un format, un seul zip</small></span>
-        </button>
-        <button type="button" class="ways__btn" role="tab" data-way="titres" aria-selected="false">
-          <span class="ways__icon tint tint--son" data-icon="list"></span>
-          <span class="ways__text"><strong>Liste de titres</strong><small>Retrouvés tout seuls <span class="ways__count tab__badge tab__badge--muted hidden" data-badge="sons"></span></small></span>
-        </button>
-      </div>
+      <!-- Une seule barre : un lien, plusieurs liens, un titre ou plusieurs titres.
+           app.js reconnaît ce qui est collé et lance la bonne recherche. -->
+      <section class="panel" id="intake">
+        <label class="field-label" for="url">Lien, liens ou titres</label>
+        <div class="intake-row">
+          <textarea id="url" rows="1" spellcheck="false" autocomplete="off"
+            placeholder="Colle un ou plusieurs liens, ou des titres (Artiste - Titre)…"></textarea>
+          <div class="intake-btns">
+            <button type="button" id="pasteBtn" class="btn btn--ghost" title="Coller ce qu'il y a dans le presse-papier"><span data-icon="clipboard"></span><span class="paste-label">Coller</span></button>
+            <button id="analyzeBtn" class="btn btn--ghost">Analyser</button>
+          </div>
+        </div>
+        <p class="hint" id="intakeKind">Un lien, plusieurs liens (un par ligne), un titre ou une liste de titres : c'est reconnu tout seul.</p>
+        <p class="hint intake-screens">
+          <input type="file" id="sonsFiles" accept="image/*" multiple class="visually-hidden">
+          Des captures d'écran de titres marchent aussi : glisse-les, colle-les ou <label for="sonsFiles" class="btn-link" id="sonsFilesBtn">choisis-les</label>.
+        </p>
+        <p class="hint sites"><span>YouTube</span><span>SoundCloud</span><span>Bandcamp</span><span>Vimeo</span><span>et plus de 1 000 autres sites</span></p>
+        <!-- Version PC : abonnements branchés (Qobuz, Deezer, Spotify), rempli par local.js -->
+        <button type="button" class="subs hidden" id="subsLine" title="Sources avec abonnement (Réglages)"></button>
+        <p id="error" class="error hidden" role="alert"></p>
+      </section>
 
       <!-- 1. Un lien : aperçu et choix précis de la qualité -->
       <div class="way" data-way="lien">
-        <section class="panel" id="intake">
-          <label class="field-label" for="url">Adresse du média</label>
-          <div class="intake-row">
-            <textarea id="url" rows="1" inputmode="url" spellcheck="false" autocomplete="off"
-              placeholder="Colle un lien ici…"></textarea>
-            <button id="analyzeBtn" class="btn btn--ghost">Analyser</button>
-          </div>
-          <p class="hint sites"><span>YouTube</span><span>SoundCloud</span><span>Bandcamp</span><span>Vimeo</span><span>et plus de 1 000 autres sites</span></p>
-          <!-- Version PC : abonnements branchés (Qobuz, Deezer, Spotify), rempli par local.js -->
-          <button type="button" class="subs hidden" id="subsLine" title="Sources avec abonnement (Réglages)"></button>
-          <p id="error" class="error hidden" role="alert"></p>
-        </section>
-
         <section class="panel hidden" id="result">
           <div class="media-summary">
             <img id="thumb" alt="" class="media-summary__thumb hidden">
@@ -136,8 +131,9 @@
       <div class="way hidden" data-way="liens">
         <section class="panel" id="batch">
           <div class="field-head">
-            <label class="field-label" for="batchInput">Les liens, un par ligne</label>
+            <label class="field-label" for="batchInput">Liens du zip</label>
             <span class="hint" id="batchCount">Jusqu'à 100 liens.</span>
+            <button type="button" class="btn-link" id="batchClear">Vider</button>
           </div>
           <textarea id="batchInput" rows="3" spellcheck="false" autocomplete="off"
             placeholder="https://www.youtube.com/watch?v=…&#10;https://soundcloud.com/…&#10;https://…"></textarea>
@@ -151,18 +147,8 @@
       <div class="way hidden" data-way="titres">
         <section class="panel" id="sons">
           <div class="panel__head">
-            <label class="field-label" for="sonsInput">Artiste - Titre, un par ligne</label>
+            <span class="field-label">Titres à chercher <span class="tab__badge tab__badge--muted hidden" data-badge="sons"></span></span>
             <button type="button" class="btn-link hidden" id="sonsClear">Vider la liste</button>
-          </div>
-          <div class="intake-row">
-            <textarea id="sonsInput" rows="1" spellcheck="false" autocomplete="off"
-              placeholder="Nina Simone - Feeling Good"></textarea>
-            <button id="sonsAddBtn" class="btn btn--ghost">Ajouter</button>
-          </div>
-          <div class="sons-drop" id="sonsDrop">
-            <input type="file" id="sonsFiles" accept="image/*" multiple class="visually-hidden">
-            <label for="sonsFiles" class="btn btn--ghost btn--sm" id="sonsFilesBtn">Ajouter des captures</label>
-            <span class="hint">ou glisse / colle des captures d'écran : les titres y sont lus automatiquement.</span>
           </div>
           <p id="sonsInfo" class="hint hidden"></p>
           <ul class="sons-list" id="sonsList"></ul>
