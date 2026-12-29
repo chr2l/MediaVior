@@ -232,6 +232,7 @@
         <div class="pane__actions">
           <button type="button" class="btn-link" id="importBtn" title="Ajouter des sons de ton ordinateur : titre, interprètes et album sont complétés tout seuls">Ajouter mes sons</button>
           {% if local %}<button type="button" class="btn-link" id="linkFolderBtn" title="Choisir un dossier de ton ordinateur : ses sons apparaissent dans le coffre, sans être copiés ni déplacés">Ajouter un dossier</button>{% endif %}
+          {% if local %}<button type="button" class="btn-link" id="versionOpenBtn" title="Chercher une meilleure qualité, ou alléger des sons sans perte audible : sons du coffre ou tout un dossier">Autre version</button>{% endif %}
           <button type="button" class="btn-link hidden" id="selectBtn" aria-pressed="false">Sélectionner</button>
         </div>
         <input type="file" id="importInput" accept="audio/*,.mp3,.aiff,.aif,.wav,.flac,.m4a,.opus,.ogg,.aac" multiple hidden>
@@ -244,6 +245,7 @@
         <button type="button" class="btn-link" id="selAll"></button>
         <span class="selbar__count" id="selCount" aria-live="polite"></span>
         <button type="button" class="btn btn--ghost btn--sm" id="selDownload"></button>
+        <button type="button" class="btn btn--ghost btn--sm" id="selVersion" title="Meilleure qualité ou plus léger"></button>
         <button type="button" class="btn btn--danger btn--sm" id="selDelete"></button>
       </div>
     </section>
@@ -407,6 +409,57 @@
 </dialog>
 
 <!-- Installer MediaVior sur son propre PC, en un prompt -->
+<!-- Autre version : meilleure qualité, ou plus léger (voir version.js) -->
+<dialog class="yt-dialog version-dialog" id="versionDialog" aria-labelledby="versionTitle">
+  <div class="yt-dialog__head">
+    <div class="yt-dialog__heading">
+      <h2 class="panel__title" id="versionTitle">Autre version</h2>
+      <p class="hint" id="versionWhat"></p>
+    </div>
+    <button type="button" class="icon-btn" id="versionClose" aria-label="Fermer" title="Fermer"></button>
+  </div>
+  <div class="version-modes" role="radiogroup" aria-label="Ce que tu veux">
+    <label class="version-mode">
+      <input type="radio" name="versionMode" value="better" checked>
+      <span class="version-mode__body">
+        <span class="version-mode__name">Meilleure qualité</span>
+        <span class="version-mode__text">Le même morceau ailleurs, en meilleure qualité : Bandcamp, SoundCloud (et Deezer si ton compte est réglé). Tu choisis la version.</span>
+      </span>
+    </label>
+    <label class="version-mode">
+      <input type="radio" name="versionMode" value="same">
+      <span class="version-mode__body">
+        <span class="version-mode__name">Plus léger, même qualité</span>
+        <span class="version-mode__text">Les WAV et AIFF passent en FLAC : le son reste identique au bit près (c'est vérifié), environ 40 % plus léger.</span>
+      </span>
+    </label>
+    <label class="version-mode">
+      <input type="radio" name="versionMode" value="small">
+      <span class="version-mode__body">
+        <span class="version-mode__name">Plus léger, différence inaudible</span>
+        <span class="version-mode__text">Un débit où l'oreille ne fait pas la différence. Bien plus léger qu'un fichier sans perte.</span>
+      </span>
+    </label>
+  </div>
+  <label class="field version-target hidden"><span class="field-label">Format</span>
+    <select id="versionTarget">
+      <option value="mp3">MP3 320 kb/s : se lit partout, logiciels de DJ compris</option>
+      <option value="aac">AAC 256 kb/s (M4A) : Apple, téléphones</option>
+      <option value="opus">Opus 160 kb/s : le plus léger, pas lu par tous les logiciels de DJ</option>
+    </select>
+  </label>
+  <p class="hint hidden" id="versionDjNote">Les logiciels de DJ récents (Rekordbox, Serato, Traktor) lisent le FLAC ; certains anciens lecteurs CDJ non.</p>
+  <label class="settings-check version-replace"><input type="checkbox" id="versionReplace"> Remplacer l'original</label>
+  <p class="hint version-where" id="versionWhere"></p>
+  <p class="version-info" id="versionInfo" role="status"></p>
+  <ul class="version-list" id="versionList"></ul>
+  <p class="error hidden" id="versionError" role="alert"></p>
+  <div class="yt-dialog__foot">
+    {% if local %}<button type="button" class="btn btn--quiet btn--sm" id="versionFolder">Choisir un dossier…</button>{% else %}<span></span>{% endif %}
+    <button type="button" class="btn btn--solid btn--sm" id="versionGo" disabled>Lancer</button>
+  </div>
+</dialog>
+
 <dialog class="yt-dialog prompt-dialog" id="promptDialog" aria-labelledby="promptTitle">
   <div class="yt-dialog__head">
     <div class="yt-dialog__heading">
@@ -733,6 +786,7 @@
 <script src="/static/app.js?v={{ v }}"></script>
 <script src="/static/sons.js?v={{ v }}"></script>
 <script src="/static/tags.js?v={{ v }}"></script>
+<script src="/static/version.js?v={{ v }}"></script>
 <script src="/static/local.js?v={{ v }}"></script>
 {% if local %}<script src="/static/liens.js?v={{ v }}"></script>{% endif %}
 {% if dev %}<script src="/static/dev.js?v={{ v }}"></script>{% endif %}
