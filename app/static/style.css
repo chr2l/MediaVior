@@ -2325,9 +2325,23 @@ body.own-titlebar .side__tabs { padding-top: 20px; }
 .subs:hover .svc-chip.is-on { border-color: var(--teal); }
 .subs:focus-visible { outline: 2px solid var(--brass); outline-offset: 3px; border-radius: 6px; }
 #intake:has(~ #result:not(.hidden)) .subs { display: none; }
-/* Mode d'emploi du jeton Deezer / cookie Spotify */
-.token-help { margin-top: 10px; }
-.token-help ol { margin: 6px 0 0; padding-left: 20px; }
+/* Mode d'emploi Qobuz / jeton Deezer / cookie Spotify, ouvert par le petit « ? » */
+.field-top { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.field-top .field-label { margin-bottom: 0; }
+.help-q {
+  width: 20px; height: 20px; padding: 0; flex: none; border-radius: 50%; cursor: pointer;
+  font-family: inherit; font-size: 0.75rem; font-weight: 600; line-height: 1; color: var(--paper-dim); background: none; border: 1px solid var(--hairline-soft);
+}
+.help-q:hover, .help-q[aria-expanded="true"] { color: var(--brass); border-color: var(--brass); }
+.help-q:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+.token-help {
+  margin-top: 8px; padding: 10px 12px; border-radius: 8px; font-size: 0.85rem; color: var(--paper-dim);
+  background: var(--ink); border: 1px solid var(--hairline-soft);
+}
+.token-help[hidden] { display: none; }
+.token-help p { margin: 0 0 6px; }
+.token-help p:last-child { margin-bottom: 0; }
+.token-help ol { margin: 0 0 6px; padding-left: 20px; }
 .token-help li { margin: 3px 0; }
 .token-help a { color: var(--brass); }
 /* Mise à jour : un seul bouton à la même place, la boîte garde sa taille */

@@ -158,8 +158,8 @@ window.I18N_EN = {
   "Tout effacer": "Clear all",
   "Il faut un abonnement Qobuz, Deezer Premium ou Spotify Premium à ton nom. Tes identifiants restent dans un fichier de ce PC et ne sont envoyés qu'au site concerné. Outils utilisés : streamrip (Qobuz, Deezer) et Votify (Spotify).":
     "You need a Qobuz, Deezer Premium or Spotify Premium subscription in your name. Your credentials stay in a file on this PC and are only sent to the site concerned. Tools used: streamrip (Qobuz, Deezer) and Votify (Spotify).",
-  "Morceaux, albums et playlists (un album arrive dans un zip). Pour trouver le jeton Deezer (arl) et le cookie Spotify (sp_dc), clique sur « Régler » : le mode d'emploi est sous les cases.":
-    "Tracks, albums and playlists (an album comes as a zip). To find the Deezer token (arl) and the Spotify cookie (sp_dc), click “Set up”: the how-to is below the fields.",
+  "Morceaux, albums et playlists (un album arrive dans un zip). Pour trouver le jeton Deezer (arl) et le cookie Spotify (sp_dc), clique sur « Régler », puis sur le petit « ? » à côté de chaque case.":
+    "Tracks, albums and playlists (an album arrives in a zip). To find the Deezer token (arl) and Spotify cookie (sp_dc), click “Set up”, then the small “?” next to each field.",
   "FLAC indisponible, MP3 320 à la place.": "FLAC unavailable, MP3 320 instead.",
   "Deezer refuse ton ARL : il a sans doute expiré. Mets-en un nouveau dans les Réglages (Sources avec abonnement).":
     "Deezer rejects your ARL: it has probably expired. Enter a new one in Settings (Subscription sources).",
@@ -212,20 +212,39 @@ window.I18N_EN = {
   "via Deezer": "via Deezer",
   "Version {version} disponible.": "Version {version} available.",
   "Cette clé semble incomplète : copie toute la valeur (double-clic dessus, puis copier).": "This key looks incomplete: copy the whole value (double-click it, then copy).",
-  "Où trouver mon jeton Deezer et mon cookie Spotify ?": "Where do I find my Deezer token and Spotify cookie?",
-  "Ce sont des clés de connexion que ton navigateur garde quand tu es connecté. Il faut les copier une seule fois, depuis un ordinateur.":
-    "These are sign-in keys your browser keeps while you're signed in. You only need to copy them once, from a computer.",
-  "Ouvre deezer.com ou open.spotify.com dans Chrome, Edge ou Firefox, et connecte-toi à ton compte.":
-    "Open deezer.com or open.spotify.com in Chrome, Edge or Firefox, and sign in to your account.",
+  "Comment me connecter à Qobuz ?": "How do I sign in to Qobuz?",
+  "Comment trouver mon jeton Deezer ?": "How do I find my Deezer token?",
+  "Comment trouver mon cookie Spotify ?": "How do I find my Spotify cookie?",
+  "Qobuz n'a pas besoin de jeton : mets simplement l'e-mail et le mot de passe de ton compte Qobuz.":
+    "Qobuz needs no token: just enter your Qobuz account email and password.",
+  "Écris l'e-mail de ton compte Qobuz dans cette case.": "Type your Qobuz account email in this field.",
+  "Écris ton mot de passe Qobuz dans la case suivante.": "Type your Qobuz password in the next field.",
+  "Clique sur « Enregistrer ».": "Click “Save”.",
+  "Tu ne connais pas ton mot de passe, ou tu te connectes à Qobuz avec un autre compte (Google, Apple…) ? Sur qobuz.com, clique sur « Mot de passe oublié » et donne ton e-mail : tu pourras en créer un. Il faut un abonnement Qobuz en cours.":
+    "Don't know your password, or you sign in to Qobuz with another account (Google, Apple…)? On qobuz.com, click “Forgot password” and enter your email: you'll be able to create one. You need an active Qobuz subscription.",
+  "Le jeton « arl » est une clé de connexion que ton navigateur garde quand tu es connecté à Deezer. Il faut le copier une seule fois, depuis un ordinateur.":
+    "The “arl” token is a sign-in key your browser keeps while you're signed in to Deezer. You only need to copy it once, from a computer.",
+  "Le cookie « sp_dc » est une clé de connexion que ton navigateur garde quand tu es connecté à Spotify. Il faut le copier une seule fois, depuis un ordinateur.":
+    "The “sp_dc” cookie is a sign-in key your browser keeps while you're signed in to Spotify. You only need to copy it once, from a computer.",
+  "Ouvre deezer.com dans Chrome, Edge ou Firefox, et connecte-toi à ton compte Deezer Premium.":
+    "Open deezer.com in Chrome, Edge or Firefox, and sign in to your Deezer Premium account.",
+  "Ouvre open.spotify.com dans Chrome, Edge ou Firefox, et connecte-toi à ton compte Spotify Premium.":
+    "Open open.spotify.com in Chrome, Edge or Firefox, and sign in to your Spotify Premium account.",
   "Appuie sur F12 (sur Mac : Cmd + Option + I). Un panneau s'ouvre.": "Press F12 (on Mac: Cmd + Option + I). A panel opens.",
   "Clique sur l'onglet « Application » (Firefox : « Stockage »). Tu ne le vois pas ? Clique sur la double flèche au bout de la rangée d'onglets.":
     "Click the “Application” tab (Firefox: “Storage”). Can't see it? Click the double arrow at the end of the tab row.",
-  "À gauche, ouvre « Cookies », puis clique sur l'adresse du site.": "On the left, open “Cookies”, then click the site's address.",
-  "Deezer : trouve la ligne « arl ». Spotify : trouve la ligne « sp_dc ».": "Deezer: find the “arl” row. Spotify: find the “sp_dc” row.",
+  "À gauche, ouvre « Cookies », puis clique sur « https://www.deezer.com ».": "On the left, open “Cookies”, then click “https://www.deezer.com”.",
+  "À gauche, ouvre « Cookies », puis clique sur « https://open.spotify.com ».": "On the left, open “Cookies”, then click “https://open.spotify.com”.",
+  "Dans la liste, trouve la ligne « arl ».": "In the list, find the “arl” row.",
+  "Dans la liste, trouve la ligne « sp_dc ».": "In the list, find the “sp_dc” row.",
+  "Double-clique sur sa valeur (une longue suite de lettres et de chiffres, environ 190), copie-la, puis colle-la dans la case ci-dessus.":
+    "Double-click its value (a long string of letters and numbers, about 190), copy it, then paste it in the field above.",
   "Double-clique sur sa valeur (une longue suite de lettres et de chiffres), copie-la, puis colle-la dans la case ci-dessus.":
     "Double-click its value (a long string of letters and numbers), copy it, then paste it in the field above.",
-  "Garde-les pour toi : elles ouvrent ton compte comme un mot de passe. Si un jour le téléchargement refuse ton compte, la clé a expiré : refais simplement ces étapes.":
-    "Keep them to yourself: they open your account like a password. If downloads one day reject your account, the key has expired: just repeat these steps.",
+  "Garde-le pour toi : il ouvre ton compte comme un mot de passe. Si un jour Deezer refuse ton compte, le jeton a expiré (ou tu t'es déconnecté du site) : refais simplement ces étapes.":
+    "Keep it to yourself: it opens your account like a password. If Deezer one day rejects your account, the token has expired (or you signed out of the site): just repeat these steps.",
+  "Garde-le pour toi : il ouvre ton compte comme un mot de passe. Si un jour Spotify refuse ton compte, le cookie a expiré (ou tu t'es déconnecté du site) : refais simplement ces étapes.":
+    "Keep it to yourself: it opens your account like a password. If Spotify one day rejects your account, the cookie has expired (or you signed out of the site): just repeat these steps.",
   "Pas encore réglé.": "Not set up yet.",
   "Identifiants enregistrés.": "Credentials saved.",
   "Identifiants effacés.": "Credentials cleared.",

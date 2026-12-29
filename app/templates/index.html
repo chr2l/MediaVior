@@ -607,23 +607,52 @@
         </div>
         <div class="svc-chips set-item__full" id="settingsStreamripState" role="status"></div>
         <div class="set-item__full" id="settingsStreamripForm" hidden>
-          <label class="field" data-tool="streamrip"><span class="field-label">E-mail Qobuz</span><input type="text" id="settingsQobuzEmail" autocomplete="off" spellcheck="false"></label>
+          <div class="field" data-tool="streamrip">
+            <div class="field-top"><label class="field-label" for="settingsQobuzEmail">E-mail Qobuz</label><button type="button" class="help-q" aria-expanded="false" aria-controls="helpQobuz" title="Comment me connecter à Qobuz ?">?</button></div>
+            <input type="text" id="settingsQobuzEmail" autocomplete="off" spellcheck="false">
+            <div class="token-help" id="helpQobuz" hidden>
+              <p>Qobuz n'a pas besoin de jeton : mets simplement l'e-mail et le mot de passe de ton compte Qobuz.</p>
+              <ol>
+                <li>Écris l'e-mail de ton compte Qobuz dans cette case.</li>
+                <li>Écris ton mot de passe Qobuz dans la case suivante.</li>
+                <li>Clique sur « Enregistrer ».</li>
+              </ol>
+              <p>Tu ne connais pas ton mot de passe, ou tu te connectes à Qobuz avec un autre compte (Google, Apple…) ? Sur qobuz.com, clique sur « Mot de passe oublié » et donne ton e-mail : tu pourras en créer un. Il faut un abonnement Qobuz en cours.</p>
+            </div>
+          </div>
           <label class="field" data-tool="streamrip"><span class="field-label">Mot de passe Qobuz</span><input type="password" id="settingsQobuzPassword" autocomplete="new-password" placeholder="Laisser vide pour ne pas le changer"></label>
-          <label class="field" data-tool="streamrip"><span class="field-label">Jeton Deezer (arl)</span><input type="password" id="settingsDeezerArl" autocomplete="off" placeholder="Laisser vide pour ne pas le changer"></label>
-          <label class="field" data-tool="votify"><span class="field-label">Cookie Spotify (sp_dc)</span><input type="password" id="settingsSpotifySpDc" autocomplete="off" placeholder="Laisser vide pour ne pas le changer"></label>
-          <details class="set-more token-help" id="settingsTokenHelp">
-            <summary>Où trouver mon jeton Deezer et mon cookie Spotify ?</summary>
-            <p>Ce sont des clés de connexion que ton navigateur garde quand tu es connecté. Il faut les copier une seule fois, depuis un ordinateur.</p>
-            <ol>
-              <li>Ouvre deezer.com ou open.spotify.com dans Chrome, Edge ou Firefox, et connecte-toi à ton compte.</li>
-              <li>Appuie sur F12 (sur Mac : Cmd + Option + I). Un panneau s'ouvre.</li>
-              <li>Clique sur l'onglet « Application » (Firefox : « Stockage »). Tu ne le vois pas ? Clique sur la double flèche au bout de la rangée d'onglets.</li>
-              <li>À gauche, ouvre « Cookies », puis clique sur l'adresse du site.</li>
-              <li>Deezer : trouve la ligne « arl ». Spotify : trouve la ligne « sp_dc ».</li>
-              <li>Double-clique sur sa valeur (une longue suite de lettres et de chiffres), copie-la, puis colle-la dans la case ci-dessus.</li>
-            </ol>
-            <p>Garde-les pour toi : elles ouvrent ton compte comme un mot de passe. Si un jour le téléchargement refuse ton compte, la clé a expiré : refais simplement ces étapes.</p>
-          </details>
+          <div class="field" data-tool="streamrip">
+            <div class="field-top"><label class="field-label" for="settingsDeezerArl">Jeton Deezer (arl)</label><button type="button" class="help-q" aria-expanded="false" aria-controls="helpDeezer" title="Comment trouver mon jeton Deezer ?">?</button></div>
+            <input type="password" id="settingsDeezerArl" autocomplete="off" placeholder="Laisser vide pour ne pas le changer">
+            <div class="token-help" id="helpDeezer" hidden>
+              <p>Le jeton « arl » est une clé de connexion que ton navigateur garde quand tu es connecté à Deezer. Il faut le copier une seule fois, depuis un ordinateur.</p>
+              <ol>
+                <li>Ouvre deezer.com dans Chrome, Edge ou Firefox, et connecte-toi à ton compte Deezer Premium.</li>
+                <li>Appuie sur F12 (sur Mac : Cmd + Option + I). Un panneau s'ouvre.</li>
+                <li>Clique sur l'onglet « Application » (Firefox : « Stockage »). Tu ne le vois pas ? Clique sur la double flèche au bout de la rangée d'onglets.</li>
+                <li>À gauche, ouvre « Cookies », puis clique sur « https://www.deezer.com ».</li>
+                <li>Dans la liste, trouve la ligne « arl ».</li>
+                <li>Double-clique sur sa valeur (une longue suite de lettres et de chiffres, environ 190), copie-la, puis colle-la dans la case ci-dessus.</li>
+              </ol>
+              <p>Garde-le pour toi : il ouvre ton compte comme un mot de passe. Si un jour Deezer refuse ton compte, le jeton a expiré (ou tu t'es déconnecté du site) : refais simplement ces étapes.</p>
+            </div>
+          </div>
+          <div class="field" data-tool="votify">
+            <div class="field-top"><label class="field-label" for="settingsSpotifySpDc">Cookie Spotify (sp_dc)</label><button type="button" class="help-q" aria-expanded="false" aria-controls="helpSpotify" title="Comment trouver mon cookie Spotify ?">?</button></div>
+            <input type="password" id="settingsSpotifySpDc" autocomplete="off" placeholder="Laisser vide pour ne pas le changer">
+            <div class="token-help" id="helpSpotify" hidden>
+              <p>Le cookie « sp_dc » est une clé de connexion que ton navigateur garde quand tu es connecté à Spotify. Il faut le copier une seule fois, depuis un ordinateur.</p>
+              <ol>
+                <li>Ouvre open.spotify.com dans Chrome, Edge ou Firefox, et connecte-toi à ton compte Spotify Premium.</li>
+                <li>Appuie sur F12 (sur Mac : Cmd + Option + I). Un panneau s'ouvre.</li>
+                <li>Clique sur l'onglet « Application » (Firefox : « Stockage »). Tu ne le vois pas ? Clique sur la double flèche au bout de la rangée d'onglets.</li>
+                <li>À gauche, ouvre « Cookies », puis clique sur « https://open.spotify.com ».</li>
+                <li>Dans la liste, trouve la ligne « sp_dc ».</li>
+                <li>Double-clique sur sa valeur (une longue suite de lettres et de chiffres), copie-la, puis colle-la dans la case ci-dessus.</li>
+              </ol>
+              <p>Garde-le pour toi : il ouvre ton compte comme un mot de passe. Si un jour Spotify refuse ton compte, le cookie a expiré (ou tu t'es déconnecté du site) : refais simplement ces étapes.</p>
+            </div>
+          </div>
           <div class="settings-actions">
             <button type="button" class="btn btn--ghost btn--sm" id="settingsStreamripClear">Tout effacer</button>
             <button type="button" class="btn btn--solid btn--sm" id="settingsStreamripSave">Enregistrer</button>
@@ -632,7 +661,7 @@
         <details class="set-more set-item__full">
           <summary>Comment ça marche ?</summary>
           <p>Il faut un abonnement Qobuz, Deezer Premium ou Spotify Premium à ton nom. Tes identifiants restent dans un fichier de ce PC et ne sont envoyés qu'au site concerné. Outils utilisés : streamrip (Qobuz, Deezer) et Votify (Spotify).</p>
-          <p>Morceaux, albums et playlists (un album arrive dans un zip). Pour trouver le jeton Deezer (arl) et le cookie Spotify (sp_dc), clique sur « Régler » : le mode d'emploi est sous les cases.</p>
+          <p>Morceaux, albums et playlists (un album arrive dans un zip). Pour trouver le jeton Deezer (arl) et le cookie Spotify (sp_dc), clique sur « Régler », puis sur le petit « ? » à côté de chaque case.</p>
         </details>
       </div>
     </div>
