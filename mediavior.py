@@ -39,7 +39,20 @@ from urllib.request import Request, urlopen
 FROZEN = bool(getattr(sys, "frozen", False))
 ROOT = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
 APP_DIR = ROOT if FROZEN else ROOT / "app"
-HOME_DIR = Path.home() / ".mediavior"
+
+# Version dev privée (construite depuis la branche dev, seulement pour le mainteneur) : elle
+# s'installe à côté de la version publique sans la toucher (autre dossier, autres réglages, autre
+# port) et se met à jour depuis les constructions de dev. Voir app/version_dev.py.
+def _canal() -> str:
+    try:
+        info = json.loads((ROOT / "build.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        info = {}
+    return info.get("canal") or os.environ.get("MEDIAVIOR_CANAL") or "public"
+
+
+DEV = _canal() == "dev"
+HOME_DIR = Path.home() / (".mediavior-dev" if DEV else ".mediavior")
 YTDLP_DIR = HOME_DIR / "yt-dlp"  # versions plus récentes de yt-dlp, téléchargées après coup
 # Sources avec abonnement : chaque outil dans son propre environnement Python (leurs dépendances
 # se contredisent : Pillow < 11 pour streamrip, >= 12.1 pour Votify). Voir _tool_bin dans app/main.py.
@@ -49,7 +62,9 @@ GITHUB_API = "https://api.github.com/repos/chr2l/MediaVior/releases/latest"
 RELEASE_ASSETS = {"win": "MediaVior-Windows.exe", "mac": "MediaVior-Mac.dmg", "linux": "MediaVior-Linux.AppImage"}
 CONFIG = HOME_DIR / "config.json"
 LOG = HOME_DIR / "mediavior.log"
-DEFAULT_PORT = 8010
+DEFAULT_PORT = 8020 if DEV else 8010
+DEV_ASSET = "MediaVior-Dev-Windows.exe"  # construction de dev (artefact GitHub, pas une version publique)
+DEV_WORKFLOW = "https://api.github.com/repos/chr2l/MediaVior/actions/workflows/installeurs.yml"
 UPDATE_EVERY = 24 * 3600
 YTDLP_CHECK_EVERY = 6 * 3600  # appli installée : nouvelle version de yt-dlp ?
 IS_WIN = sys.platform.startswith("win")
@@ -109,6 +124,8 @@ def default_folder() -> Path:
     downloads = Path.home() / "Downloads"
     olds = [downloads / "MediaChest", downloads / "MediaVior"]
     app = _app_folder()
+    if DEV:  # version dev : son propre MediaChest, sans jamais déplacer celui de la vraie appli
+        return app / "MediaChest" if app and _writable(app) else downloads / "MediaChest-dev"
     new = app / "MediaChest" if app and _writable(app) else olds[0]
     for old in olds:
         if old == new or not old.is_dir():
@@ -341,17 +358,25 @@ def _version_tuple(v: str) -> tuple:
     return tuple(int(x) for x in re.findall(r"\d+", v or "0"))
 
 
-def _get_json(url: str):
-    req = Request(url, headers={"User-Agent": "MediaVior", "Accept": "application/json"})
-    with urlopen(req, timeout=20) as resp:
+def _github_request(url: str, token: Optional[str] = None, accept: str = "application/json") -> Request:
+    req = Request(url, headers={"User-Agent": "MediaVior", "Accept": accept})
+    if token:
+        # Pas transmis en cas de redirection (fichiers d'Actions servis par un autre site)
+        req.add_unredirected_header("Authorization", f"Bearer {token}")
+    return req
+
+
+def _get_json(url: str, token: Optional[str] = None):
+    with urlopen(_github_request(url, token), timeout=20) as resp:
         return json.load(resp)
 
 
-def _download(url: str, dest: Path, sha256: Optional[str] = None, progress=None) -> None:
+def _download(url: str, dest: Path, sha256: Optional[str] = None, progress=None,
+              token: Optional[str] = None) -> None:
     """Télécharge url dans dest. progress(pourcentage) est appelé au fil du téléchargement."""
     tmp = dest.with_name(dest.name + ".part")
     digest = hashlib.sha256()
-    with urlopen(Request(url, headers={"User-Agent": "MediaVior"}), timeout=60) as resp, tmp.open("wb") as f:
+    with urlopen(_github_request(url, token, "*/*"), timeout=60) as resp, tmp.open("wb") as f:
         total = int(resp.headers.get("Content-Length") or 0)
         done = 0
         while chunk := resp.read(1 << 16):
@@ -438,10 +463,44 @@ def _platform_key() -> str:
     return "win" if IS_WIN else "mac" if IS_MAC else "linux"
 
 
+def dev_token() -> Optional[str]:
+    """Jeton GitHub de la version dev (Réglages > Version dev), gardé sur ce PC seulement."""
+    try:
+        return json.loads((HOME_DIR / "dev.json").read_text(encoding="utf-8")).get("token") or None
+    except (OSError, ValueError):
+        return None
+
+
+def check_dev_build() -> Optional[dict]:
+    """Version dev : dernière construction réussie de la branche dev (GitHub Actions), si elle
+    est plus récente que celle-ci. Les fichiers d'Actions demandent le jeton GitHub."""
+    info = build_info()
+    token = dev_token()
+    if not (IS_WIN and token and info.get("commit")):
+        return None
+    runs = _get_json(f"{DEV_WORKFLOW}/runs?branch=dev&event=push&status=success&per_page=1", token)
+    run = (runs.get("workflow_runs") or [None])[0]
+    if not run or run["head_sha"] == info["commit"]:
+        return None
+    ours = (_version_tuple(info.get("version")) or (0,))[-1]  # numéro de construction de celle-ci
+    if run["run_number"] <= ours:
+        return None
+    arts = _get_json(run["artifacts_url"], token).get("artifacts") or []
+    art = next((a for a in arts if a.get("name") == DEV_ASSET and not a.get("expired")), None)
+    if not art:
+        return None
+    y, m, d = (int(x) for x in run["created_at"][:10].split("-"))
+    version = f"{y}.{m}.{d}.{run['run_number']}"
+    return {"version": version, "url": art["archive_download_url"], "page": run.get("html_url"),
+            "auto": True, "zip": True, "commit": run["head_sha"]}
+
+
 def check_app_release() -> Optional[dict]:
     current = build_info().get("version")
     if not current:
         return None
+    if DEV:
+        return check_dev_build()
     rel = _get_json(GITHUB_API)
     tag = rel.get("tag_name", "")
     if _version_tuple(tag) <= _version_tuple(current):
@@ -469,7 +528,14 @@ def install_app_update(info: dict, quit_hook) -> None:
     tmpdir = Path(tempfile.mkdtemp(prefix="mediavior-maj-"))
     if IS_WIN:
         setup = tmpdir / RELEASE_ASSETS["win"]
-        _download(info["url"], setup, progress=lambda pc: step("download", pc))
+        if info.get("zip"):  # version dev : artefact GitHub (zip qui contient l'installeur)
+            archive = tmpdir / "dev.zip"
+            _download(info["url"], archive, progress=lambda pc: step("download", pc), token=dev_token())
+            import zipfile
+            with zipfile.ZipFile(archive) as z:
+                setup.write_bytes(z.read(DEV_ASSET))
+        else:
+            _download(info["url"], setup, progress=lambda pc: step("download", pc))
         step("install", 100)
         time.sleep(1.5)  # la page a le temps de voir « Installation… » avant l'arrêt
         # /VERYSILENT : aucune fenêtre d'installeur, la page de l'appli montre l'avancement.
@@ -763,7 +829,7 @@ def native_window(url: str) -> bool:
             window.destroy()
 
     # D'abord une page vide de la couleur du fond : la barre est préparée, puis l'appli s'affiche
-    window = webview.create_window("MediaVior", html=f"<body style='background:{bg}'></body>",
+    window = webview.create_window("MediaVior Dev" if DEV else "MediaVior", html=f"<body style='background:{bg}'></body>",
                                    width=1200, height=820, min_size=(420, 560),
                                    background_color=bg, text_select=True, js_api=Api())
 
@@ -871,9 +937,10 @@ def browser_window(url: str) -> None:
 # Lancement au démarrage de l'ordinateur (en arrière-plan, sans fenêtre)
 # ---------------------------------------------------------------------------
 
-AUTOSTART_NAME = "MediaVior"
-MAC_AGENT = Path.home() / "Library" / "LaunchAgents" / "io.github.chr2l.mediavior.plist"
-LINUX_AUTOSTART = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "autostart" / "mediavior.desktop"
+AUTOSTART_NAME = "MediaVior Dev" if DEV else "MediaVior"
+_AUTOSTART_ID = "mediavior-dev" if DEV else "mediavior"
+MAC_AGENT = Path.home() / "Library" / "LaunchAgents" / f"io.github.chr2l.{_AUTOSTART_ID}.plist"
+LINUX_AUTOSTART = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "autostart" / f"{_AUTOSTART_ID}.desktop"
 
 
 def _launch_command() -> list:
@@ -1134,6 +1201,16 @@ def main() -> int:
         if cfg.get(f"{kind}_folder"):
             os.environ[f"LECOFFRE_{kind.upper()}_DIR"] = cfg[f"{kind}_folder"]
     os.environ["MEDIAVIOR_STATE_DIR"] = str(HOME_DIR)
+    if DEV:  # page « Version dev » (app/version_dev.py) : quelle construction tourne ici
+        os.environ["MEDIAVIOR_CANAL"] = "dev"
+        commit = build_info().get("commit")
+        if not commit and not FROZEN:  # lancé depuis le code (git) : le commit en cours
+            try:
+                commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True,
+                                        text=True, timeout=10).stdout.strip()
+            except (OSError, subprocess.SubprocessError):
+                commit = ""
+        os.environ["MEDIAVIOR_COMMIT"] = commit or ""
     os.environ["LECOFFRE_AUTO_UPDATE"] = "0"  # en local, c'est ce lanceur qui met à jour
     if not args.sans_maj:
         update_in_background(cfg)

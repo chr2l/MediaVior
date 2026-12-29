@@ -25,7 +25,7 @@ datas = [
 datas += collect_data_files("certifi") + collect_data_files("yt_dlp_ejs")
 binaries = [(str(p), "bin") for p in sorted((BUILD / "bin").iterdir())]
 hiddenimports = (
-    ["main", "jumelage", "websockets.asyncio.client"]
+    ["main", "jumelage", "version_dev", "websockets.asyncio.client"]
     + collect_submodules("uvicorn")
     + collect_submodules("yt_dlp")
     + collect_submodules("yt_dlp_ejs")

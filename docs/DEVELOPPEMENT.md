@@ -53,7 +53,8 @@ Deux façons de lancer le même serveur :
 | `mediavior.py` | Lanceur PC : options, ffmpeg de secours, mises à jour, fenêtre, raccourci bureau. Fenêtre : sous Windows, MediaVior a sa propre fenêtre (`native_window`, pywebview + WebView2, processus à part `MediaVior.exe --fenetre URL`) sans la barre de Windows : la page dessine la sienne (`.titlebar`, boutons réduire / agrandir / fermer, `app-region: drag` pour glisser) et `_remove_windows_title_bar` garde bords, ombre et collage aux bords de l'écran ; sinon (Mac, Linux, ou WebView2 absent) fenêtre Edge/Chrome : l'appli installée du navigateur (`--app-id`, Réglages > « Fenêtre aux couleurs de MediaVior ») ou `--app=` |
 | `app/jumelage.py` | Téléphone relié (version PC) : QR code, connexion au relais, messages chiffrés, envoi des fichiers en WebRTC (aiortc) |
 | `relais/` | Relais Cloudflare (`src/worker.js`, un Durable Object par paire PC + téléphones) et page du téléphone (`public/`). Voir `relais/README.md` |
-| `packaging/` | Installeurs : recette PyInstaller, installeur Windows (Inno Setup), AppImage. Construits par `.github/workflows/installeurs.yml` à chaque push sur `main` |
+| `packaging/` | Installeurs : recette PyInstaller, installeur Windows (Inno Setup), AppImage. Construits par `.github/workflows/installeurs.yml` à chaque push sur `main` (et la version dev privée, Windows seulement, à chaque push sur `dev`) |
+| `app/version_dev.py`, `app/static/dev.js` | Version dev privée : PR à tester, puis « Mettre en ligne » (voir « Version dev privée » plus bas) |
 | `extension/` | Extension Manifest V3, sans dépendance. `page.js` : bouton sur YouTube, SoundCloud, Vimeo, Bandcamp, Dailymotion, Spotify, Deezer |
 | `packaging/extension_firefox.py` | Manifest Firefox (même code), signé par Mozilla dans `installeurs.yml` (secrets `AMO_JWT_ISSUER` / `AMO_JWT_SECRET`) |
 | `pinokio.js`, `install.js`, `start.js`, `update.js` | Scripts [Pinokio](https://pinokio.co) |
@@ -142,3 +143,25 @@ Il n'y a pas encore de tests automatiques : décris dans la PR ce que tu as essa
 - `main` : la version publiée, celle qu'installent le prompt et Pinokio.
 - `dev` : le travail en cours. Les pull requests visent `dev`, qui est fusionné dans `main` une fois
   testé.
+
+## Version dev privée (pour le mainteneur)
+
+« MediaVior Dev » est l'appli construite depuis `dev`, pour tester avant de mettre en ligne.
+
+- **Construite** par `installeurs.yml` à chaque push sur `dev` (Windows seulement). Elle n'est pas
+  dans Releases : seulement dans les fichiers de la construction (onglet Actions >
+  « Installeurs » > dernière construction de `dev` > Artifacts > `MediaVior-Dev-Windows.exe`).
+  Les appli publiques ne la voient jamais.
+- **À côté de la vraie appli** : dossier `C:\Users\<nom>\MediaVior-Dev`, réglages dans
+  `~/.mediavior-dev`, port 8020, son propre MediaChest et son propre dossier d'extension. Rien
+  n'est partagé avec MediaVior.
+- **Jeton GitHub** (bouton « Version dev » en bas du panneau, une seule fois) : droits Contents et
+  Pull requests en écriture, Actions en lecture, sur le dépôt MediaVior seulement. Il reste sur le PC
+  (`~/.mediavior-dev/dev.json`). Il sert aux mises à jour de l'appli dev (fichiers d'Actions) et à la
+  mise en ligne.
+- **Tester puis mettre en ligne** : la fenêtre « Version dev » liste les PR fusionnées dans `dev`
+  pas encore dans `main`. « Je l'ai testée » ne marche que si la version qui tourne contient la PR
+  (ou si la PR ne touche que `docs/`, `relais/` ou un `.md` de la racine). « Mettre en ligne » reste
+  grisé tant qu'une PR n'est pas testée ; il crée la PR `dev` → `main` et la fusionne, ce qui publie
+  la version publique. Si `dev` a bougé entre-temps, rien n'est publié.
+- Depuis le code : `MEDIAVIOR_CANAL=dev python mediavior.py` (commit lu avec git).
