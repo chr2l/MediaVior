@@ -2567,6 +2567,506 @@ async def better_source(payload: BetterSourceRequest):
 
 
 # ---------------------------------------------------------------------------
+# Autre version de sons déjà au coffre (un ou plusieurs, ou tout un dossier) :
+# - « better » : le même morceau en meilleure qualité, cherché comme « Chercher une meilleure source »
+#   (Bandcamp, SoundCloud, Deezer avec un compte réglé). La personne choisit, puis c'est téléchargé.
+# - « same » : plus léger à qualité égale. WAV / AIFF → FLAC, vérifié identique au bit près.
+#   Un son déjà compressé (MP3, FLAC…) n'a rien à gagner sans perte.
+# - « small » : plus léger, différence inaudible (MP3 320, AAC 256 ou Opus 160). Un son déjà compressé
+#   n'est repassé que s'il est bien plus lourd que la cible : sinon on perd un peu pour presque rien.
+# « Remplacer l'original » : la nouvelle version prend la place de l'ancienne (même dossier, même nom,
+# autre extension), et l'ancienne est effacée seulement une fois la nouvelle prête.
+# La page ne donne jamais de chemin : seulement des clés, gardées ici après l'analyse.
+# ---------------------------------------------------------------------------
+
+LOSSLESS_PREFIXES = ("flac", "alac", "wavpack", "ape", "tta", "pcm_")
+SMALL_TARGETS = {
+    "mp3": {"ext": ".mp3", "kbps": 320, "label": "MP3 320 kb/s",
+            "args": ["-c:a", "libmp3lame", "-b:a", "320k"]},
+    "aac": {"ext": ".m4a", "kbps": 256, "label": "AAC 256 kb/s",
+            "args": ["-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart"]},
+    "opus": {"ext": ".opus", "kbps": 160, "label": "Opus 160 kb/s",
+             "args": ["-c:a", "libopus", "-b:a", "160k"]},
+}
+CODEC_NAMES = {"mp3": "MP3", "aac": "AAC", "opus": "Opus", "vorbis": "Vorbis", "flac": "FLAC",
+               "alac": "ALAC", "wavpack": "WavPack", "ape": "APE", "tta": "TTA"}
+VERSION_KEYS: Dict[str, dict] = {}  # clé → {"path", "item", "root"} des sons analysés
+MAX_VERSION_FILES = 2000  # par analyse : au-delà, on s'arrête
+
+
+class VersionAnalyse(BaseModel):
+    ids: List[str] = Field(default_factory=list, max_length=MAX_VERSION_FILES)
+    folder: Optional[str] = Field(None, max_length=2000)  # version PC : tous les sons d'un dossier
+
+
+class VersionSearch(BaseModel):
+    key: str = Field(..., pattern=r"^[0-9a-f]{32}$")
+
+
+class VersionPick(BaseModel):
+    key: str = Field(..., pattern=r"^[0-9a-f]{32}$")
+    url: str = Field(..., max_length=2000)
+    title: Optional[str] = Field(None, max_length=300)
+    thumbnail: Optional[str] = Field(None, max_length=2000)
+    lossless: bool = False
+
+
+class VersionDownload(BaseModel):
+    picks: List[VersionPick] = Field(min_length=1, max_length=MAX_VERSION_FILES)
+    replace: bool = False
+
+
+class VersionLighten(BaseModel):
+    keys: List[str] = Field(min_length=1, max_length=MAX_VERSION_FILES)
+    mode: Literal["same", "small"]
+    target: Literal["mp3", "aac", "opus"] = "mp3"
+    replace: bool = False
+
+
+def _audio_quality(path: Path) -> Optional[dict]:
+    """Codec, débit, fréquence, bits et durée de la piste son (ffprobe)."""
+    out = subprocess.run(
+        [FFPROBE, "-v", "error", "-select_streams", "a:0", "-show_entries",
+         "stream=codec_name,bit_rate,sample_rate,channels,bits_per_raw_sample,bits_per_sample"
+         ":format=duration,bit_rate", "-of", "json", str(path)],
+        capture_output=True, text=True, timeout=60,
+    )
+    data = json.loads(out.stdout or "{}")
+    streams = data.get("streams") or []
+    if not streams:
+        return None
+    s, fmt = streams[0], data.get("format") or {}
+    codec = s.get("codec_name") or ""
+    duration = float(fmt.get("duration") or 0) or None
+    kbps = int(s.get("bit_rate") or 0) // 1000 or int(fmt.get("bit_rate") or 0) // 1000 or None
+    if not kbps and duration:
+        kbps = int(path.stat().st_size * 8 / duration / 1000)
+    lossless = codec.startswith(LOSSLESS_PREFIXES)
+    if codec.startswith("pcm_"):
+        name = "AIFF" if path.suffix.lower() in (".aiff", ".aif") else "WAV"
+    else:
+        name = CODEC_NAMES.get(codec, codec.upper())
+    return {"codec": codec, "name": name, "lossless": lossless, "float": codec.startswith("pcm_f"),
+            "kbps": kbps, "rate": int(s.get("sample_rate") or 0) or None,
+            "bits": int(s.get("bits_per_raw_sample") or s.get("bits_per_sample") or 0) or None,
+            "duration": duration}
+
+
+def _version_plans(q: dict, size: int) -> dict:
+    """Ce que chaque choix ferait de ce son : à faire ou pas, et pourquoi."""
+    plans, params = {}, {"codec": q["name"], "kbps": q["kbps"]}
+    if q["lossless"]:
+        plans["better"] = {"ok": False, "reason": "Déjà sans perte : c'est la meilleure qualité possible."}
+    else:
+        plans["better"] = {"ok": True}
+    if q["codec"].startswith("pcm_") and not q["float"]:
+        plans["same"] = {"ok": True, "to": "FLAC", "estimate": int(size * 0.6)}
+    elif q["float"]:
+        plans["same"] = {"ok": False, "reason": "Son en virgule flottante : le FLAC ne le garde pas au bit près."}
+    elif q["lossless"]:
+        plans["same"] = {"ok": False, "reason": "Déjà compressé sans perte ({codec}) : presque rien à gagner.",
+                         "params": params}
+    else:
+        plans["same"] = {"ok": False, "reason": "Déjà compressé ({codec}) : impossible d'alléger sans perdre un peu.",
+                         "params": params}
+    small = {}
+    for key, target in SMALL_TARGETS.items():
+        estimate = int(target["kbps"] * 1000 / 8 * (q["duration"] or 0))
+        if not q["duration"]:
+            small[key] = {"ok": False, "reason": "Durée illisible : fichier abîmé ?"}
+        elif not q["lossless"] and (q["kbps"] or 0) <= target["kbps"] * 1.25:
+            small[key] = {"ok": False, "reason": "Déjà léger ({codec} {kbps} kb/s) : le repasser ferait perdre "
+                                                 "un peu de qualité pour presque rien.", "params": params}
+        elif estimate >= size * 0.9:
+            small[key] = {"ok": False, "reason": "Déjà léger : presque rien à gagner."}
+        else:
+            small[key] = {"ok": True, "to": target["label"], "estimate": estimate}
+    plans["small"] = small
+    return plans
+
+
+def _version_entry(path: Path, item: Optional[str], root: Optional[Path], title: str) -> Optional[dict]:
+    try:
+        q = _audio_quality(path)
+        size = path.stat().st_size
+    except Exception:
+        return None
+    if not q:
+        return None
+    key = uuid.uuid4().hex
+    if len(VERSION_KEYS) > 20000:
+        VERSION_KEYS.clear()  # analyses anciennes : il suffira de relancer l'analyse
+    VERSION_KEYS[key] = {"path": str(path), "item": item, "root": str(root) if root else None}
+    return {"key": key, "title": title, "filename": path.name, "size": size, "item": item,
+            "quality": q, "plans": _version_plans(q, size)}
+
+
+def _fiches_by_path() -> Dict[str, str]:
+    """Fichier → fiche du coffre qui le montre (pour mettre la fiche à jour si on le remplace)."""
+    found = {}
+    for d in ITEMS_DIR.iterdir():
+        if d.is_dir() and ITEM_ID.match(d.name):
+            meta = _read_meta(d)
+            if meta.get("status") not in (None, "done"):
+                continue
+            media = _media_file(d, meta)
+            if media:
+                try:
+                    found.setdefault(os.path.normcase(str(media.resolve())), d.name)
+                except OSError:
+                    pass
+    return found
+
+
+def _version_folder(raw: str) -> Path:
+    _local_only()
+    path = Path(raw.strip()).expanduser()
+    if not path.is_absolute():
+        raise HTTPException(status_code=400, detail="Donne le chemin complet du dossier.")
+    try:
+        root = path.resolve()
+    except OSError:
+        raise HTTPException(status_code=400, detail="Ce dossier est introuvable.")
+    if not root.is_dir():
+        raise HTTPException(status_code=400, detail="Ce dossier est introuvable.")
+    items_dir = ITEMS_DIR.resolve()
+    if root == items_dir or items_dir in root.parents:
+        raise HTTPException(status_code=400, detail="Choisis un autre dossier.")
+    return root
+
+
+def _version_analyse(ids: list, folder: Optional[Path]) -> dict:
+    tracks, skipped = [], 0
+    for item_id in dict.fromkeys(ids):
+        if not ITEM_ID.match(item_id) or not (ITEMS_DIR / item_id).is_dir():
+            continue
+        item = _item_view(ITEMS_DIR / item_id)
+        if not item or item["mode"] != "audio":
+            skipped += 1  # vidéo, zip : pas concernés
+            continue
+        entry = _version_entry(_media_file(ITEMS_DIR / item_id), item_id, None, item["title"])
+        if entry:
+            tracks.append({**entry, "duration": item.get("duration") or entry["quality"]["duration"]})
+        else:
+            skipped += 1
+    if folder:
+        fiches = _fiches_by_path()
+        count = 0
+        for media in _audio_files(folder):
+            count += 1
+            if count > MAX_VERSION_FILES:
+                break
+            try:
+                item = fiches.get(os.path.normcase(str(media.resolve())))
+            except OSError:
+                item = None
+            try:
+                tags = _read_tags(media)
+            except Exception:
+                tags = {}
+            entry = _version_entry(media, item, folder, _tag_title(tags, media.stem))
+            if entry:
+                rel = media.relative_to(folder)
+                tracks.append({**entry, "duration": entry["quality"]["duration"],
+                               "path": str(rel) if len(rel.parts) > 1 else None})
+            else:
+                skipped += 1
+    return {"tracks": tracks, "skipped": skipped, "folder": str(folder) if folder else None,
+            "deezer": bool((_streamrip_state() or {}).get("deezer"))}
+
+
+@app.post("/api/version/analyse")
+async def version_analyse(payload: VersionAnalyse):
+    folder = _version_folder(payload.folder) if payload.folder else None
+    if not payload.ids and not folder:
+        raise HTTPException(status_code=400, detail="Choisis des sons ou un dossier.")
+    return await asyncio.get_running_loop().run_in_executor(None, _version_analyse, payload.ids, folder)
+
+
+def _version_get(key: str) -> dict:
+    entry = VERSION_KEYS.get(key)
+    if not entry or not Path(entry["path"]).is_file():
+        raise HTTPException(status_code=404, detail="Son introuvable : relance l'analyse.")
+    return entry
+
+
+def _version_query(path: Path) -> str:
+    try:
+        tags = _read_tags(path)
+    except Exception:
+        tags = {}
+    if tags.get("artist") and tags.get("title"):
+        return _music_query({"artist": tags["artist"], "track": tags["title"]})
+    return _music_query({"title": path.stem})
+
+
+def _version_search(entry: dict) -> dict:
+    path = Path(entry["path"])
+    q = _audio_quality(path) or {}
+    query = _version_query(path)
+    if len(query) < 2:
+        return {"query": query, "results": [], "failed": [], "hidden": 0, "sites": ""}
+    res = _better_sources(query, None, q.get("duration"))
+    current = q.get("kbps") or 0
+    # Seulement ce qui est vraiment mieux que le fichier actuel : sans perte, ou nettement plus de débit
+    res["results"] = [r for r in res["results"]
+                      if r["quality"]["lossless"] or (r["quality"]["kbps"] or 0) >= current * 1.2]
+    return res
+
+
+@app.post("/api/version/chercher")
+async def version_search(payload: VersionSearch):
+    entry = _version_get(payload.key)
+    return await asyncio.get_running_loop().run_in_executor(None, _version_search, entry)
+
+
+@app.post("/api/version/telecharger")
+async def version_download(payload: VersionDownload):
+    """Télécharge les meilleures versions choisies (une par son), dans la file habituelle."""
+    jobs = []
+    for pick in payload.picks:
+        entry = _version_get(pick.key)
+        url = await _expand_link(await _safe_url(pick.url))
+        original = Path(entry["path"])
+        # Sans perte : même format que l'original s'il était déjà sans perte (jamais le cas ici), sinon FLAC.
+        # Compressé : tel que le site le donne, sans réencodage.
+        container = "flac" if pick.lossless else "original"
+        data = {"url": url, "mode": "audio", "quality": None, "container": container, "audio_quality": None,
+                "title": pick.title, "thumbnail": pick.thumbnail}
+        job = _new_job("download", pick.title or url, pick.thumbnail, data)
+        job["_after"] = {"kind": "better", "replace": payload.replace, **entry, "name": original.stem}
+        job_dir = ITEMS_DIR / job["id"]
+        job_dir.mkdir(parents=True)
+        _write_meta(job_dir, {"status": "queued", "kind": "download", "url": url, "title": pick.title,
+                              "thumbnail": pick.thumbnail, "created": job["created"]})
+        await QUEUE.put(job["id"])
+        jobs.append(job["id"])
+    return {"jobs": jobs}
+
+
+def _swap_in(entry: dict, new_file: Path) -> Path:
+    """Met new_file à la place de l'original (même dossier, même nom, extension de new_file), efface
+    l'original et met sa fiche du coffre à jour. Renvoie le nouveau chemin."""
+    original = Path(entry["path"])
+    final = original.with_suffix(new_file.suffix.lower())
+    if final != original and final.exists():
+        final = _free_name(final.name, original.parent)
+    if new_file.parent != original.parent:  # autre dossier, peut-être un autre disque : à côté d'abord
+        near = original.parent / f".{uuid.uuid4().hex[:8]}.mediavior{new_file.suffix.lower()}"
+        shutil.move(str(new_file), str(near))
+        new_file = near
+    os.replace(new_file, final)
+    if final != original:
+        original.unlink(missing_ok=True)
+    if entry.get("item"):
+        d = ITEMS_DIR / entry["item"]
+        meta = _read_meta(d)
+        if meta:
+            meta["file"] = final.name
+            _write_meta(d, meta)
+    return final
+
+
+def _version_after(job: dict, media: Optional[Path]) -> None:
+    """Après le téléchargement d'une meilleure version : remplace l'original si c'était demandé."""
+    after = job.get("_after") or {}
+    if after.get("kind") != "better" or not after.get("replace") or not media or not media.is_file():
+        return
+    if not Path(after["path"]).is_file():
+        return  # original déjà enlevé entre-temps : la nouvelle version reste dans le coffre
+    final = _swap_in(after, media)
+    job["filename"] = final.name
+    # La fiche de l'original montre maintenant la nouvelle version (son d'un dossier hors du coffre :
+    # il y retourne, sans fiche). Celle du téléchargement ne sert plus.
+    shutil.rmtree(ITEMS_DIR / job["id"], ignore_errors=True)
+    job["note"] = "L'ancienne version a été remplacée."
+
+
+def _copy_tags(src: Path, out: Path) -> None:
+    """Infos et pochette de l'original, recopiées dans la nouvelle version (mutagen)."""
+    try:
+        tags = _read_tags(src)
+        values = {k: tags[k] for k in TAG_FIELDS if tags.get(k)}
+        cover = _read_cover(src)
+        if values or cover:
+            _write_tags(out, values, cover)
+    except Exception:
+        pass  # infos absentes ou format sans infos : le son reste bon
+
+
+def _audio_md5(path: Path) -> str:
+    out = subprocess.run([FFMPEG, "-v", "error", "-nostdin", "-i", str(path), "-map", "0:a:0",
+                          "-c:a", "pcm_s32le", "-f", "md5", "-"], capture_output=True, text=True, timeout=3600)
+    return out.stdout.strip()
+
+
+def _lighten_one(job: dict, entry: dict, mode: str, target: str, replace: bool,
+                 index: int, count: int) -> int:
+    """Allège un son. Renvoie le nombre d'octets gagnés (0 si rien à gagner)."""
+    src = Path(entry["path"])
+    q = _audio_quality(src)
+    if not q:
+        raise RuntimeError("son illisible")
+    size = src.stat().st_size
+    plan = _version_plans(q, size)
+    plan = plan["same"] if mode == "same" else plan["small"][target]
+    if not plan["ok"]:
+        return 0
+    ext = ".flac" if mode == "same" else SMALL_TARGETS[target]["ext"]
+    tmp = src.parent / f".{uuid.uuid4().hex[:8]}.mediavior{ext}"
+    cmd = [FFMPEG, "-v", "error", "-nostdin", "-y", "-progress", "pipe:1", "-nostats", "-i", str(src),
+           "-map", "0:a:0", "-map_metadata", "0"]
+    if mode == "same":
+        cmd += ["-c:a", "flac", "-compression_level", "8"]
+    else:
+        cmd += SMALL_TARGETS[target]["args"]
+        if target != "opus" and (q["rate"] or 0) > 48000:
+            cmd += ["-ar", "48000" if q["rate"] % 48000 == 0 else "44100"]
+    log_path = ITEMS_DIR / f".{job['id']}.ffmpeg.log"
+    try:
+        _run_ffmpeg_part(job, cmd + [str(tmp)], q["duration"], log_path, index, count)
+        if mode == "same" and _audio_md5(tmp) != _audio_md5(src):
+            raise RuntimeError("le FLAC n'est pas identique à l'original, rien n'a été changé")
+        if tmp.stat().st_size >= size * 0.95:
+            tmp.unlink(missing_ok=True)
+            return 0
+        _copy_tags(src, tmp)
+        gained = size - tmp.stat().st_size
+        if replace:
+            _swap_in(entry, tmp)
+        else:
+            _place_copy(entry, tmp, src)
+        return gained
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def _place_copy(entry: dict, tmp: Path, src: Path) -> None:
+    """Garde l'original : la version allégée est ajoutée à côté.
+    Son du coffre : nouvelle fiche, même dossier. Son lu dans un dossier ajouté : à côté, dans ce dossier.
+    Dossier choisi : dans « Nom du dossier (plus léger) », mêmes sous-dossiers."""
+    name = src.stem + tmp.suffix
+    if entry.get("root"):
+        root = Path(entry["root"])
+        dest_dir = root.parent / f"{root.name} (plus léger)" / src.parent.relative_to(root)
+        dest_dir.mkdir(parents=True, exist_ok=True)
+        dest = dest_dir / name  # dossier créé par MediaVior : une version d'avant est remplacée
+        dest.unlink(missing_ok=True)
+        shutil.move(str(tmp), str(dest))
+        return
+    target = _free_name(name, src.parent)
+    os.replace(tmp, target)
+    d = ITEMS_DIR / entry["item"] if entry.get("item") else None
+    meta = _read_meta(d) if d else {}
+    if meta.get("linked"):
+        _add_linked_file(meta["linked"], target)
+        return
+    item_id = uuid.uuid4().hex
+    nd = ITEMS_DIR / item_id
+    nd.mkdir(parents=True)
+    new_meta = {"status": "done", "kind": "version", "version_of": entry.get("item"),
+                "title": meta.get("title") or src.stem, "duration": meta.get("duration"),
+                "source": meta.get("source"), "url": meta.get("url"), "created": time.time(),
+                "file": target.name}
+    if target.parent != DOWNLOAD_DIR:
+        new_meta["dir"] = str(target.parent)
+    thumb = meta.get("thumbnail")
+    if thumb and thumb.startswith("/api/library/"):
+        thumb = f"/api/library/{item_id}/cover?v={int(time.time())}"
+    new_meta["thumbnail"] = thumb
+    _write_meta(nd, new_meta)
+
+
+def _run_ffmpeg_part(job: dict, cmd: list, total: Optional[float], log_path: Path, index: int, count: int) -> None:
+    """ffmpeg pour un fichier d'un lot : la barre avance sur l'ensemble du lot."""
+    with open(log_path, "w", encoding="utf-8", errors="replace") as log:
+        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=log, text=True)
+        PROCS[job["id"]] = proc
+        if job["_cancel"]:
+            proc.kill()
+        for line in proc.stdout:
+            key, _, value = line.strip().partition("=")
+            if total and key in ("out_time_us", "out_time_ms") and value.isdigit():
+                part = min(1.0, int(value) / 1e6 / total)
+                job["progress"] = round(min(99.0, (index + part) / count * 100), 1)
+        returncode = proc.wait()
+        PROCS.pop(job["id"], None)
+    if job["_cancel"]:
+        raise JobCancelled()
+    if returncode != 0:
+        detail = log_path.read_text("utf-8", errors="replace").strip().splitlines()
+        log_path.unlink(missing_ok=True)
+        raise RuntimeError(detail[-1] if detail else f"code {returncode}")
+    log_path.unlink(missing_ok=True)
+
+
+def _version_sync(job: dict) -> None:
+    p = job["_payload"]
+    entries = p["entries"]
+    job.update(status="processing", encoding=True)
+    done, gained, failed, nothing = 0, 0, [], 0
+    for i, entry in enumerate(entries):
+        if job["_cancel"]:
+            raise JobCancelled()
+        name = Path(entry["path"]).name
+        if not Path(entry["path"]).is_file():
+            failed.append(f"{name} : introuvable")
+            continue
+        try:
+            won = _lighten_one(job, entry, p["mode"], p["target"], p["replace"], i, len(entries))
+        except JobCancelled:
+            raise
+        except Exception as exc:
+            if job["_cancel"]:
+                raise JobCancelled()
+            failed.append(f"{name} : {exc}")
+            continue
+        if won:
+            done += 1
+            gained += won
+        else:
+            nothing += 1
+        job["progress"] = round((i + 1) / len(entries) * 100, 1)
+    notes = []
+    if done:
+        notes.append(f"{done} son{'s' if done > 1 else ''} allégé{'s' if done > 1 else ''}, "
+                     f"{_human_size(gained)} gagnés.")
+    if nothing:
+        notes.append(f"{nothing} déjà au plus léger.")
+    if failed:
+        notes.append(f"Raté : {'; '.join(failed[:5])}{' …' if len(failed) > 5 else ''}")
+    job["note"] = notes or None
+    if not done and failed:
+        raise RuntimeError("Rien n'a pu être allégé. " + "; ".join(failed[:3]))
+
+
+def _human_size(n: float) -> str:
+    for unit in ("o", "Ko", "Mo", "Go"):
+        if n < 1024 or unit == "Go":
+            return f"{n:.0f} {unit}" if unit in ("o", "Ko") else f"{n:.1f} {unit}".replace(".", ",")
+        n /= 1024
+    return f"{n:.1f} Go"
+
+
+@app.post("/api/version/alleger")
+async def version_lighten(payload: VersionLighten):
+    entries = []
+    for key in dict.fromkeys(payload.keys):
+        entry = VERSION_KEYS.get(key)
+        if entry and Path(entry["path"]).is_file():
+            entries.append(dict(entry))
+    if not entries:
+        raise HTTPException(status_code=404, detail="Son introuvable : relance l'analyse.")
+    n = len(entries)
+    label = "Même qualité, plus léger" if payload.mode == "same" else f"Plus léger · {SMALL_TARGETS[payload.target]['label']}"
+    title = f"{label} · {n} son{'s' if n > 1 else ''}"
+    job = _new_job("version", title, None, {"entries": entries, "mode": payload.mode,
+                                             "target": payload.target, "replace": payload.replace})
+    await QUEUE.put(job["id"])
+    return {"job_id": job["id"]}
+
+
+# ---------------------------------------------------------------------------
 # File d'attente
 # ---------------------------------------------------------------------------
 
@@ -2610,14 +3110,21 @@ async def _worker() -> None:
         if not job or job["status"] != "queued":  # annulé pendant l'attente
             continue
         runner = {"download": _download_sync, "edit": _edit_sync, "sons": _sons_sync,
-                  "links": _links_sync}[job["kind"]]
+                  "links": _links_sync, "version": _version_sync}[job["kind"]]
         try:
             await loop.run_in_executor(None, runner, job)
             if job["_cancel"]:
                 raise JobCancelled()
-            media = await loop.run_in_executor(None, _publish, ITEMS_DIR / job_id)
+            media = None
+            if (ITEMS_DIR / job_id).is_dir():  # « plus léger » range lui-même ses fichiers
+                media = await loop.run_in_executor(None, _publish, ITEMS_DIR / job_id)
             if media:
                 job["filename"] = media.name
+            if job.get("_after"):  # meilleure version : remplace l'original si demandé
+                try:
+                    await loop.run_in_executor(None, _version_after, job, media)
+                except OSError as exc:
+                    job["note"] = f"Nouvelle version gardée, mais l'ancienne n'a pas pu être remplacée : {exc}"
             job.update(status="done", progress=100, speed=None, eta=None)
         except Exception as exc:
             if job["_cancel"] or isinstance(exc, JobCancelled):

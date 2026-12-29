@@ -788,7 +788,7 @@ function jobStatusText(job) {
       if (job.kind === "sons" || job.kind === "links") return t("Création du zip…");
       return job.encoding ? t("Conversion… {pct}", { pct }) : t("Conversion…");
     case "processing":
-      return t("Montage… {pct}", { pct });
+      return job.kind === "version" ? t("Conversion… {pct}", { pct }) : t("Montage… {pct}", { pct });
     case "cancelled":
       return t("Annulé");
     case "error":
@@ -812,7 +812,7 @@ function updateJobNode(node, job) {
     node.thumb.replaceChildren(
       job.thumbnail
         ? h("img", { src: job.thumbnail, alt: "", referrerpolicy: "no-referrer" })
-        : icon({ edit: "scissors", sons: "archive", links: "archive" }[job.kind] || "download")
+        : icon({ edit: "scissors", sons: "archive", links: "archive", version: "sparkle" }[job.kind] || "download")
     );
   }
 
@@ -1062,6 +1062,13 @@ function libraryRow(item, isNew) {
         "aria-label": t("Infos du morceau"),
         onclick: () => openTags(item),
       }, icon("tag")) : null,
+      item.mode === "audio" ? h("button", {
+        type: "button",
+        class: "icon-btn",
+        title: t("Autre version : meilleure qualité ou plus léger"),
+        "aria-label": t("Autre version"),
+        onclick: () => openVersion({ items: [item] }),
+      }, icon("sparkle")) : null,
       item.mode === "archive" ? null : h("a", {
         class: "icon-btn",
         href: `/edit/${item.id}`,
@@ -1103,7 +1110,9 @@ const selAll = document.getElementById("selAll");
 const selCount = document.getElementById("selCount");
 const selDownload = document.getElementById("selDownload");
 const selDelete = document.getElementById("selDelete");
+const selVersion = document.getElementById("selVersion");
 selDownload.append(icon("download"), t("Télécharger"));
+selVersion.append(icon("sparkle"), t("Autre version"));
 selDelete.append(icon("trash"), t("Enlever"));
 
 let selecting = false;
@@ -1152,7 +1161,18 @@ function renderSelection() {
   selCount.textContent = n ? t(n > 1 ? "{n} sélectionnés" : "{n} sélectionné", { n }) : t("Choisis des fichiers");
   selDownload.disabled = !n;
   selDelete.disabled = !n;
+  selVersion.disabled = !libraryItems.some((i) => selected.has(i.id) && i.mode === "audio");
 }
+
+selVersion.addEventListener("click", () => {
+  const items = libraryItems.filter((i) => selected.has(i.id));
+  if (items.length) openVersion({ items });
+});
+document.getElementById("versionOpenBtn")?.addEventListener("click", () => {
+  // En mode sélection : les sons cochés ; sinon la fenêtre propose de choisir un dossier
+  const items = selecting ? libraryItems.filter((i) => selected.has(i.id)) : [];
+  openVersion({ items });
+});
 
 selectBtn.addEventListener("click", () => setSelecting(!selecting));
 
