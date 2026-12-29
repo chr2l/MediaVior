@@ -1,3 +1,4 @@
+const IS_LOCAL = document.body.hasAttribute("data-local"); // version PC
 const ACTIVE = new Set(["queued", "downloading", "converting", "processing"]);
 
 const urlInput = document.getElementById("url");
@@ -1048,7 +1049,14 @@ function libraryRow(item, isNew) {
         meta,
         isNew ? h("span", { class: "item__stored" }, icon("lock"), t("rangé")) : null)),
     h("div", { class: "item__actions" },
-      h("button", {
+      // Version PC : le fichier est déjà sur l'ordinateur, le bouton ouvre son dossier
+      IS_LOCAL ? h("button", {
+        type: "button",
+        class: "icon-btn",
+        onclick: () => api(`/api/local/reveal/${item.id}`, { method: "POST" }).catch((e) => showToast(e.message)),
+        title: t("Ouvrir le dossier du fichier"),
+        "aria-label": t("Ouvrir le dossier du fichier"),
+      }, icon("folder")) : h("button", {
         type: "button",
         class: "icon-btn",
         onclick: () => downloadFile(`/api/file/${item.id}`),
