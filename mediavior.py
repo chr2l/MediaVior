@@ -189,6 +189,14 @@ def check() -> int:
         except Exception as exc:
             print(f"Fenêtre MediaVior : absente ({exc}) ; fenêtre Edge/Chrome à la place")
             ok &= not FROZEN  # l'appli installée doit l'avoir (vérifié à la construction)
+    if IS_MAC:
+        # Fenêtre propre à MediaVior : pywebview et WebKit (le moteur de Safari, fourni par macOS)
+        try:
+            import webview.platforms.cocoa  # noqa: F401
+            print("Fenêtre MediaVior : ok")
+        except Exception as exc:
+            print(f"Fenêtre MediaVior : absente ({exc}) ; fenêtre Edge/Chrome à la place")
+            ok &= not FROZEN  # l'appli installée doit l'avoir (vérifié à la construction)
     for tool, needed in (("ffmpeg", True), ("ffprobe", True), ("deno", True), ("tesseract", False)):
         found = shutil.which(tool)
         label = "ok" if found else ("MANQUANT" if needed else "absent (optionnel : lecture des captures)")
@@ -678,8 +686,9 @@ def open_in_browser_tab(url: str) -> bool:
 
 
 def native_window_available() -> bool:
-    """Windows : la fenêtre à MediaVior (pywebview + WebView2, déjà présent sur Windows 10/11)."""
-    if not IS_WIN:
+    """Fenêtre à MediaVior : Windows (pywebview + WebView2, déjà présent sur Windows 10/11)
+    et Mac (pywebview + WebKit, le moteur de Safari)."""
+    if not (IS_WIN or IS_MAC):
         return False
     import importlib.util
     return importlib.util.find_spec("webview") is not None
@@ -884,10 +893,94 @@ def native_window(url: str) -> bool:
     return True
 
 
+_MAC = {"window": None, "quitting": False}  # fenêtre Mac ouverte (mac_window)
+
+
+def _mac_dark() -> bool:
+    try:
+        return subprocess.run(["defaults", "read", "-g", "AppleInterfaceStyle"], capture_output=True,
+                              text=True, timeout=3).stdout.strip().lower() == "dark"
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def mac_quit() -> None:
+    """Ferme la fenêtre Mac pour de bon (« Quitter MediaVior ») : l'appli quitte le Dock."""
+    _MAC["quitting"] = True
+    if _MAC["window"] is not None:
+        _MAC["window"].destroy()
+
+
+def mac_window(url: str, ready=None) -> bool:
+    """Mac : ouvre l'appli dans sa propre fenêtre, dans CE processus (celui de MediaVior.app).
+    Ainsi le Dock sait que MediaVior est ouvert : point sous l'icône, la fenêtre réduite va dans
+    le Dock, et un clic sur l'icône la ramène (au lieu de relancer l'appli).
+    Comme les applis Mac : le bouton rouge cache la fenêtre, MediaVior reste ouvert ; Cmd+Q ou
+    « Quitter MediaVior » le ferme. Doit tourner sur le fil principal ; rend la main à la fermeture.
+    ready() : vrai quand le serveur répond (la page s'affiche alors). False si c'est impossible ici."""
+    try:
+        import webview
+        from webview.platforms.cocoa import BrowserView
+    except Exception as exc:
+        print(f"Fenêtre MediaVior indisponible : {exc}", file=sys.stderr)
+        return False
+
+    class MediaViorAppDelegate(BrowserView.AppDelegate):
+        def applicationShouldHandleReopen_hasVisibleWindows_(self, app, visible):
+            # Clic sur l'icône du Dock : la fenêtre cachée ou réduite revient
+            if _MAC["window"] is not None and not visible:
+                _MAC["window"].show()
+                _MAC["window"].restore()
+            return True
+
+        def applicationShouldTerminate_(self, app):  # Cmd+Q, menu « Quitter », fermeture de session
+            _MAC["quitting"] = True
+            return BrowserView.AppDelegate.applicationShouldTerminate_(self, app)
+
+    BrowserView.AppDelegate = MediaViorAppDelegate
+
+    class Api:
+        """Appelé par la page (local.js). Sur Mac, la barre du haut reste celle du Mac."""
+        def fenetre(self):
+            return {"barre": False, "glisser_natif": True, "agrandie": False}
+
+        def fermer(self):  # « Quitter MediaVior »
+            mac_quit()
+
+    bg = "#121821" if _mac_dark() else "#F3F5F8"  # même fond que style.css (--ink)
+    window = webview.create_window("MediaVior Dev" if DEV else "MediaVior",
+                                   html=f"<body style='background:{bg}'></body>",
+                                   width=1200, height=820, min_size=(420, 560),
+                                   background_color=bg, text_select=True, js_api=Api())
+    _MAC["window"] = window
+
+    def on_closing():
+        if _MAC["quitting"]:
+            return True
+        window.hide()  # bouton rouge : MediaVior reste ouvert dans le Dock
+        return False
+
+    def load():
+        for _ in range(300):
+            if ready is None or ready():
+                break
+            time.sleep(0.1)
+        window.load_url(url)
+
+    window.events.closing += on_closing
+    webview.settings["ALLOW_DOWNLOADS"] = True  # « Télécharger » depuis la bibliothèque
+    try:
+        webview.start(load, gui="cocoa", private_mode=False)
+    finally:
+        _MAC["window"] = None
+    return True
+
+
 def open_window(url: str) -> None:
     """Ouvre l'appli : sous Windows dans sa propre fenêtre (processus à part), sinon dans une
-    fenêtre Edge/Chrome sans barre d'adresse, sinon un onglet."""
-    if native_window_available():
+    fenêtre Edge/Chrome sans barre d'adresse, sinon un onglet.
+    Mac : voir mac_window (appelé par main, sur le fil principal)."""
+    if native_window_available() and IS_WIN:
         if FROZEN:
             cmd = [sys.executable, "--fenetre", url]
         else:
@@ -1169,7 +1262,9 @@ def main() -> int:
     # Déjà ouvert ? On montre simplement la fenêtre.
     if is_mediavior(port):
         if not (args.sans_fenetre or args.demarrage or args.apres_maj):
-            open_window(f"http://127.0.0.1:{port}/")
+            # Mac : serveur lancé au démarrage de l'ordinateur ; ce processus-ci tient la fenêtre
+            if not (IS_MAC and native_window_available() and mac_window(f"http://127.0.0.1:{port}/")):
+                open_window(f"http://127.0.0.1:{port}/")
         print(f"MediaVior tourne déjà : http://127.0.0.1:{port}/")
         return 0
     while not port_free(port):
@@ -1273,6 +1368,24 @@ def main() -> int:
                     open_window(url)
                 return
             time.sleep(0.1)
+
+    if IS_MAC and not (args.sans_fenetre or args.demarrage) and native_window_available():
+        # Mac : la fenêtre tourne sur le fil principal (macOS l'exige), le serveur à côté
+        def quit_all():
+            server.should_exit = True
+            mac_quit()
+
+        web.QUIT_HOOK = quit_all
+        thread = threading.Thread(target=server.run, daemon=True)
+        thread.start()
+        if mac_window(url, ready=lambda: server.started):
+            server.should_exit = True
+            thread.join(timeout=10)
+            return 0
+        web.QUIT_HOOK = lambda: setattr(server, "should_exit", True)
+        browser_window(url)  # fenêtre impossible : comme avant, fenêtre Edge/Chrome
+        thread.join()
+        return 0
 
     threading.Thread(target=when_ready, daemon=True).start()
     server.run()
