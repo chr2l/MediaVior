@@ -610,6 +610,16 @@ if (settingsDialog) {
       showToast(e.message);
     }
   };
+  // Petit bouton « ? » à côté de chaque case : ouvre / ferme son mode d'emploi
+  const toggleHelp = (id, open) => {
+    const box = document.getElementById(id);
+    const btn = srForm.querySelector(`[aria-controls="${id}"]`);
+    const show = open ?? box.hidden;
+    box.hidden = !show;
+    btn.setAttribute("aria-expanded", String(show));
+  };
+  srForm.querySelectorAll(".help-q").forEach((btn) =>
+    btn.addEventListener("click", () => toggleHelp(btn.getAttribute("aria-controls"))));
   document.getElementById("settingsStreamripSave").addEventListener("click", async () => {
     const body = { qobuz_email: srEmail.value, qobuz_password: srPass.value, deezer_arl: srArl.value,
       spotify_sp_dc: srSpDc.value };
@@ -617,7 +627,8 @@ if (settingsDialog) {
     ["qobuz_password", "deezer_arl", "spotify_sp_dc"].forEach((k) => { if (!body[k].trim()) delete body[k]; });
     // Valeur trop courte : souvent un copier-coller incomplet (le jeton arl fait environ 190 caractères)
     if ((body.deezer_arl && body.deezer_arl.trim().length < 100) || (body.spotify_sp_dc && body.spotify_sp_dc.trim().length < 50)) {
-      document.getElementById("settingsTokenHelp").open = true;
+      if (body.deezer_arl && body.deezer_arl.trim().length < 100) toggleHelp("helpDeezer", true);
+      if (body.spotify_sp_dc && body.spotify_sp_dc.trim().length < 50) toggleHelp("helpSpotify", true);
       showToast(t("Cette clé semble incomplète : copie toute la valeur (double-clic dessus, puis copier)."));
       return;
     }
