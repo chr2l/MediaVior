@@ -2427,3 +2427,19 @@ a.yt-results__preview { display: grid; place-items: center; color: var(--paper-d
 .dev-pr.is-tested .dev-pr__mark .icon { color: var(--brass); }
 .dev-pr__text { display: grid; gap: 2px; min-width: 0; }
 .dev-pr__text a { color: var(--paper); overflow-wrap: anywhere; }
+
+/* ---------- Accueil du premier lancement (accueil.js) ---------- */
+.welcome-dialog { width: min(560px, calc(100vw - 32px)); }
+.welcome__top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.welcome__dots { display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.welcome__dots li { width: 22px; height: 4px; border-radius: 999px; background: var(--hairline); transition: background 0.2s ease; }
+.welcome__dots li.is-on { background: var(--brass); }
+.welcome__skip { font-size: 0.82rem; }
+.welcome__skip[hidden] { display: none; }
+.welcome__step[hidden] { display: none; }
+.welcome__step > .hint { margin: 6px 0 16px; line-height: 1.5; }
+.welcome__step .set-item__name .icon { width: 16px; height: 16px; vertical-align: -3px; color: var(--brass); }
+.welcome__step .set-item > .btn .icon { width: 16px; height: 16px; }
+.welcome__msg { min-height: 1.2em; margin: 12px 0 0; }
+.welcome-dialog .yt-dialog__foot .btn { width: auto; margin-top: 0; }
+.welcome-dialog .yt-dialog__foot .btn[hidden] { display: none; }
