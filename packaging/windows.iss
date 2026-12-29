@@ -5,24 +5,12 @@
 #ifndef Version
   #define Version "0.0.0"
 #endif
-; Version dev privée (iscc /DDev=1) : autre nom, autre dossier, installée à côté de la vraie
-#ifdef Dev
-  #define Nom "MediaVior Dev"
-  #define Guid "3A9D7E21-5C64-4B8F-A0E2-91C7D4B6F28A"
-  #define Fichier "MediaVior-Dev-Windows"
-  #define Dossier "MediaVior-Dev"
-#else
-  #define Nom "MediaVior"
-  #define Guid "6F1E3C52-8B0D-4C47-9C4B-5D2E7A1F3B90"
-  #define Fichier "MediaVior-Windows"
-  #define Dossier "MediaVior"
-#endif
 
 [Setup]
-AppId={{{#Guid}}
-AppName={#Nom}
+AppId={{6F1E3C52-8B0D-4C47-9C4B-5D2E7A1F3B90}
+AppName=MediaVior
 AppVersion={#Version}
-AppVerName={#Nom} {#Version}
+AppVerName=MediaVior {#Version}
 AppPublisher=MediaVior (projet libre)
 AppPublisherURL=https://github.com/chr2l/MediaVior
 AppSupportURL=https://github.com/chr2l/MediaVior/issues
@@ -34,7 +22,7 @@ DisableProgramGroupPage=yes
 DisableReadyPage=yes
 PrivilegesRequired=lowest
 OutputDir=..\dist
-OutputBaseFilename={#Fichier}
+OutputBaseFilename=MediaVior-Windows
 SetupIconFile=..\app\static\icons\mediavior.ico
 UninstallDisplayIcon={app}\MediaVior.exe
 Compression=lzma2/max
@@ -49,7 +37,7 @@ LicenseFile=..\LICENSE
 VersionInfoVersion={#Version}
 VersionInfoCompany=MediaVior (projet libre)
 VersionInfoDescription=Installeur de MediaVior
-VersionInfoProductName={#Nom}
+VersionInfoProductName=MediaVior
 VersionInfoCopyright=Licence AGPL-3.0
 
 [Languages]
@@ -59,8 +47,8 @@ Name: "en"; MessagesFile: "compiler:Default.isl"
 [CustomMessages]
 fr.Bureau=Créer une icône sur le bureau
 en.Bureau=Create a desktop icon
-fr.Ouvrir=Ouvrir {#Nom}
-en.Ouvrir=Open {#Nom}
+fr.Ouvrir=Ouvrir MediaVior
+en.Ouvrir=Open MediaVior
 fr.VoirDossier=Montrer le dossier MediaVior (l'appli et MediaChest, où arrivent tes médias)
 en.VoirDossier=Show the MediaVior folder (the app and MediaChest, where your media lands)
 
@@ -78,17 +66,15 @@ Source: "..\dist\MediaVior\*"; DestDir: "{app}"; Flags: ignoreversion recursesub
 ; Une mise à jour remplace les fichiers de l'appli (les médias de MediaChest ne sont pas touchés)
 Type: filesandordirs; Name: "{app}\_internal"
 ; Ancien emplacement caché (avant novembre 2026) : l'appli déménage dans le dossier visible
-#ifndef Dev
 Type: filesandordirs; Name: "{localappdata}\Programs\MediaVior"
-#endif
 
 [Registry]
 ; Lancement au démarrage (réglage dans l'appli) : retiré à la désinstallation
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "{#Nom}"; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "MediaVior"; Flags: uninsdeletevalue
 
 [Icons]
-Name: "{userprograms}\{#Nom}"; Filename: "{app}\MediaVior.exe"
-Name: "{userdesktop}\{#Nom}"; Filename: "{app}\MediaVior.exe"; Tasks: bureau
+Name: "{userprograms}\MediaVior"; Filename: "{app}\MediaVior.exe"
+Name: "{userdesktop}\MediaVior"; Filename: "{app}\MediaVior.exe"; Tasks: bureau
 
 [Run]
 Filename: "{app}\MediaVior.exe"; Description: "{cm:Ouvrir}"; Flags: nowait postinstall; Check: not ApresMaj
@@ -99,7 +85,7 @@ Filename: "{app}"; Description: "{cm:VoirDossier}"; Flags: shellexec nowait post
 
 [Code]
 const
-  CleDesinstall = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{{#Guid}}_is1';
+  CleDesinstall = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{6F1E3C52-8B0D-4C47-9C4B-5D2E7A1F3B90}_is1';
 
 // Dossier d'installation : celui déjà choisi, sauf l'ancien emplacement caché dans AppData,
 // remplacé par C:\Users\<nom>\MediaVior.
@@ -107,7 +93,7 @@ function DossierParDefaut(Param: String): String;
 var
   Precedent: String;
 begin
-  Result := ExpandConstant('{%USERPROFILE}\{#Dossier}');
+  Result := ExpandConstant('{%USERPROFILE}\MediaVior');
   if RegQueryStringValue(HKCU, CleDesinstall, 'Inno Setup: App Path', Precedent) then
     if CompareText(RemoveBackslashUnlessRoot(Precedent),
                    ExpandConstant('{localappdata}\Programs\MediaVior')) <> 0 then

@@ -2436,7 +2436,7 @@ a.yt-results__preview { display: grid; place-items: center; color: var(--paper-d
   .intake-btns .btn { flex: 1; justify-content: center; }
 }
 
-/* Version dev privée (dev.js) : bouton du panneau et liste des PR à tester */
+/* Accès admin (dev.js) : bouton du panneau et liste des PR à tester */
 .side__dev { width: 100%; justify-content: center; border-style: dashed; }
 .side__dev .icon { width: 16px; height: 16px; }
 .dev-token { display: flex; gap: 8px; }

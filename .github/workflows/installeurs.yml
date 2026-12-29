@@ -6,10 +6,9 @@ name: Installeurs (Windows, Mac, Linux)
 #   et MediaVior-Firefox.xpi, l'extension Firefox signée par Mozilla (« non listée », hors
 #   catalogue), avec firefox-updates.json pour ses mises à jour automatiques.
 # - À chaque push sur dev (et après chaque fusion automatique, lancé par automerge.yml) :
-#   construit la version dev privée (Windows seulement), « MediaVior Dev ».
-#   Elle n'est PAS publiée dans Releases : elle reste dans les fichiers de la construction
-#   (Actions), que seul un compte GitHub connecté peut télécharger. L'appli dev se met à jour
-#   avec (jeton GitHub, voir app/version_dev.py). Les appli publiques ne la voient jamais.
+#   construit la version de dev (Windows seulement). Elle n'est PAS publiée dans Releases :
+#   elle reste dans les fichiers de la construction (Actions). Seule l'appli qui a le jeton
+#   GitHub du mainteneur (accès admin, voir app/version_dev.py) bascule dessus.
 # - Lancé à la main (onglet Actions → Run workflow) : construit seulement, pour essayer.
 on:
   push:
@@ -80,9 +79,10 @@ jobs:
       - name: Installeur Windows
         if: runner.os == 'Windows'
         run: |
-          $dev = if ($env:MEDIAVIOR_CANAL -eq "dev") { "/DDev=1" } else { "/DPublic=1" }
-          iscc /DVersion=${{ env.VERSION }} $dev packaging\windows.iss
+          iscc /DVersion=${{ env.VERSION }} packaging\windows.iss
           if ($LASTEXITCODE -ne 0) { exit 1 }
+          # Construction de dev : même installeur (il remplace l'appli normale), autre nom de fichier
+          if ($env:MEDIAVIOR_CANAL -eq "dev") { Move-Item dist\MediaVior-Windows.exe dist\MediaVior-Dev-Windows.exe }
           $p = Start-Process -FilePath dist\MediaVior\MediaVior.exe -ArgumentList "--verifier" -Wait -PassThru
           Get-Content "$env:USERPROFILE\.mediavior*\mediavior.log" -ErrorAction SilentlyContinue
           if ($p.ExitCode -ne 0) { exit 1 }

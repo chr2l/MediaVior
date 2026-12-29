@@ -883,10 +883,12 @@ window.I18N_EN = {
   "Fichier trop lourd (2 Go maximum).": "File too large (2 GB maximum).",
   "Fichier vide.": "Empty file.",
   "Ce fichier ne contient pas de son lisible.": "This file has no readable audio.",
-  // Version dev privée (dev.js, version_dev.py)
+  // Accès admin (dev.js, version_dev.py)
   "Version dev : tester et mettre en ligne": "Dev version: test and publish",
-  "Version dev": "Dev version",
-  "Cette appli est construite depuis la branche dev, juste pour toi. Teste chaque PR ici, coche-la, puis mets tout en ligne : la version publique se construit alors pour tout le monde.": "This app is built from the dev branch, just for you. Test each PR here, tick it, then publish everything: the public version is then built for everyone.",
+  "Accès admin": "Admin access",
+  "Avec ton jeton GitHub, MediaVior suit la branche dev (sur Windows). Teste chaque PR ici, coche-la, puis mets tout en ligne : la version publique se construit alors pour tout le monde. Efface le jeton pour revenir à la version publique.": "With your GitHub token, MediaVior follows the dev branch (on Windows). Test each PR here, tick it, then publish everything: the public version is then built for everyone. Delete the token to go back to the public version.",
+  "Tu as encore la version publique. La version de dev arrive par la mise à jour (Réglages > Mise à jour), dès qu'une construction de dev est plus récente.": "You still have the public version. The dev version comes through the update (Settings > Update), as soon as a dev build is newer.",
+  "Effacer le jeton GitHub de ce PC ? La prochaine mise à jour te ramènera à la version publique.": "Delete the GitHub token from this PC? The next update will take you back to the public version.",
   "Jeton GitHub": "GitHub token",
   "Une seule fois : relie l'appli à ton compte GitHub": "Once only: link the app to your GitHub account",
   "1. Ouvre la page GitHub ci-dessous (les droits sont déjà cochés). 2. Dans « Repository access », choisis « Only select repositories » puis MediaVior. 3. Clique sur « Generate token », copie le jeton et colle-le ici. Il reste sur ce PC.": "1. Open the GitHub page below (the permissions are already ticked). 2. Under “Repository access”, choose “Only select repositories”, then MediaVior. 3. Click “Generate token”, copy the token and paste it here. It stays on this PC.",
@@ -905,7 +907,6 @@ window.I18N_EN = {
   "Rien à mettre en ligne : la version publique a déjà tout.": "Nothing to publish: the public version already has everything.",
   "Encore {n} PR à tester": "{n} PR(s) left to test",
   "Jeton enregistré pour {login}.": "Token saved for {login}.",
-  "Effacer le jeton GitHub de ce PC ?": "Delete the GitHub token from this PC?",
   "Mettre en ligne ces {n} PR ? La version publique sera construite pour tout le monde (environ 15 minutes).": "Publish these {n} PRs? The public version will be built for everyone (about 15 minutes).",
   "Mettre en ligne cette PR ? La version publique sera construite pour tout le monde (environ 15 minutes).": "Publish this PR? The public version will be built for everyone (about 15 minutes).",
   "Mise en ligne…": "Publishing…",

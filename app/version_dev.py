@@ -1,8 +1,11 @@
-"""Version dev privée (seulement pour le mainteneur) : liste ce qui attend d'être mis en ligne
-et met en ligne depuis l'appli.
+"""Accès admin (seulement pour le mainteneur) : la même appli que tout le monde, mais avec son
+jeton GitHub elle suit la branche dev, liste ce qui attend d'être mis en ligne et met en ligne.
 
-- L'appli dev est construite par GitHub à chaque push sur la branche dev (voir
-  .github/workflows/installeurs.yml), avec le commit dans build.json.
+- Caché : la fenêtre s'ouvre par cinq clics sur le numéro de version des Réglages. Sans jeton,
+  rien ne change pour l'appli.
+- Avec le jeton, l'appli (Windows) se met à jour vers les constructions de la branche dev
+  (voir check_dev_build dans mediavior.py et .github/workflows/installeurs.yml). Jeton effacé :
+  la mise à jour suivante ramène à la version publique.
 - « À mettre en ligne » : les PR fusionnées dans dev qui ne sont pas encore dans main.
 - Chaque PR doit avoir été testée au moins une fois : le bouton « Testée » ne marche que si
   la version qui tourne contient la PR (ou si la PR ne touche que la doc ou le relais, qui ne
@@ -10,8 +13,7 @@ et met en ligne depuis l'appli.
 - « Mettre en ligne » : seulement quand toutes les PR sont testées. Crée la PR dev → main et la
   fusionne, ce qui publie la version publique (installeurs).
 
-Le jeton GitHub reste sur ce PC (~/.mediavior-dev/dev.json) et n'est jamais renvoyé à la page.
-Actif seulement quand le lanceur met MEDIAVIOR_CANAL=dev.
+Le jeton GitHub reste sur ce PC (~/.mediavior/dev.json) et n'est jamais renvoyé à la page.
 """
 import asyncio
 import json
@@ -30,7 +32,8 @@ from pydantic import BaseModel
 REPO = "chr2l/MediaVior"
 API = f"https://api.github.com/repos/{REPO}"
 COMMIT = os.environ.get("MEDIAVIOR_COMMIT") or ""
-STATE_FILE = Path(os.environ.get("MEDIAVIOR_STATE_DIR") or Path.home() / ".mediavior-dev") / "dev.json"
+CANAL = os.environ.get("MEDIAVIOR_CANAL") or "public"  # branche de la construction qui tourne
+STATE_FILE = Path(os.environ.get("MEDIAVIOR_STATE_DIR") or Path.home() / ".mediavior") / "dev.json"
 # Fichiers qui ne vont pas dans l'appli (mêmes règles que paths-ignore d'installeurs.yml) : une PR
 # qui ne touche qu'eux n'a rien à tester dans l'appli.
 HORS_APPLI = re.compile(r"^(docs/|relais/|[^/]+\.md$)")
@@ -150,12 +153,24 @@ async def _run(fn, *args):
     return await asyncio.get_running_loop().run_in_executor(None, fn, *args)
 
 
+def _check_update() -> None:
+    """Jeton ajouté ou effacé : la mise à jour (vers dev, ou retour au public) est cherchée tout
+    de suite, sans attendre la vérification suivante (6 h)."""
+    import main
+    if main.APP_UPDATE_CHECK:
+        try:
+            main.APP_UPDATE_CHECK()
+        except Exception as exc:
+            print(f"Vérification de la version impossible : {exc}")
+
+
 @router.get("/api/local/dev")
-async def dev_state():
+async def dev_state(court: bool = False):
+    """court=1 : seulement « jeton présent ? » (au chargement de la page, sans appeler GitHub)."""
     state = _load()
-    base = {"commit": COMMIT, "token": bool(state.get("token")), "login": state.get("login"),
-            "token_url": TOKEN_URL}
-    if not state.get("token"):
+    base = {"commit": COMMIT, "canal": CANAL, "token": bool(state.get("token")),
+            "login": state.get("login"), "token_url": TOKEN_URL}
+    if court or not state.get("token"):
         return base
     return {**base, **await _run(_status, state["token"])}
 
@@ -173,6 +188,7 @@ async def dev_token(payload: TokenIn, request: FastRequest):
         state.pop("token", None)
         state.pop("login", None)
         _save(state)
+        await _run(_check_update)  # construction de dev : retour à la version publique proposé
         return {"ok": True}
     user = await _run(_gh, "https://api.github.com/user", token)
     repo = await _run(_gh, "", token)
@@ -180,6 +196,7 @@ async def dev_token(payload: TokenIn, request: FastRequest):
         raise HTTPException(403, "Ce jeton ne peut pas écrire sur le dépôt MediaVior.")
     state.update(token=token, login=user.get("login"))
     _save(state)
+    await _run(_check_update)
     return {"ok": True, "login": user.get("login")}
 
 

@@ -10,7 +10,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
-  actions: write  # lancer la construction de la version dev privée (ci-dessous)
+  actions: write  # lancer la construction de dev (accès admin) (ci-dessous)
 
 jobs:
   automerge:
@@ -27,5 +27,5 @@ jobs:
         run: gh pr ready "$PR_URL"
       - run: gh pr merge --merge "$PR_URL"
       # Une fusion faite ici ne lance pas les autres workflows (règle de GitHub) : on demande
-      # nous-mêmes la construction de la version dev privée (installeurs.yml sur dev).
+      # nous-mêmes la construction de dev (accès admin) (installeurs.yml sur dev).
       - run: gh workflow run installeurs.yml --ref dev --repo "$GITHUB_REPOSITORY"
