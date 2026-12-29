@@ -5,7 +5,8 @@ name: Installeurs (Windows, Mac, Linux)
 #   la voient et proposent la mise à jour. Aussi MediaVior-extension.zip (Chrome, Brave, Edge…)
 #   et MediaVior-Firefox.xpi, l'extension Firefox signée par Mozilla (« non listée », hors
 #   catalogue), avec firefox-updates.json pour ses mises à jour automatiques.
-# - À chaque push sur dev : construit la version dev privée (Windows seulement), « MediaVior Dev ».
+# - À chaque push sur dev (et après chaque fusion automatique, lancé par automerge.yml) :
+#   construit la version dev privée (Windows seulement), « MediaVior Dev ».
 #   Elle n'est PAS publiée dans Releases : elle reste dans les fichiers de la construction
 #   (Actions), que seul un compte GitHub connecté peut télécharger. L'appli dev se met à jour
 #   avec (jeton GitHub, voir app/version_dev.py). Les appli publiques ne la voient jamais.

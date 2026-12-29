@@ -478,7 +478,7 @@ def check_dev_build() -> Optional[dict]:
     token = dev_token()
     if not (IS_WIN and token and info.get("commit")):
         return None
-    runs = _get_json(f"{DEV_WORKFLOW}/runs?branch=dev&event=push&status=success&per_page=1", token)
+    runs = _get_json(f"{DEV_WORKFLOW}/runs?branch=dev&status=success&per_page=1", token)
     run = (runs.get("workflow_runs") or [None])[0]
     if not run or run["head_sha"] == info["commit"]:
         return None
