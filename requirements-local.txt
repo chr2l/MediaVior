@@ -3,8 +3,9 @@ deno>=2.5
 # Téléphone relié (QR code, connexion directe) : voir app/jumelage.py
 aiortc>=1.9
 segno>=1.6
-# Windows : fenêtre propre à MediaVior (barre du haut aux couleurs de l'appli), voir mediavior.py
-pywebview>=6.0; sys_platform == "win32"
+# Windows et Mac : fenêtre propre à MediaVior (Windows : barre aux couleurs de l'appli ;
+# Mac : vraie appli dans le Dock, point sous l'icône), voir mediavior.py
+pywebview>=6.0; sys_platform == "win32" or sys_platform == "darwin"
 # uv : livré dans l'appli installée (packaging/prepare.py), il y installe streamrip et Votify
 uv>=0.5
 # streamrip et Votify (sources avec abonnement) ne sont PAS ici : leurs dépendances se contredisent

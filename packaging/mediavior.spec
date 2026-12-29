@@ -35,6 +35,10 @@ hiddenimports = (
 if IS_WIN:  # fenêtre propre à MediaVior (pywebview + WebView2) : DLL et modules de pywebview
     datas += collect_data_files("webview")
     hiddenimports += collect_submodules("webview.platforms") + ["clr"]
+if IS_MAC:  # fenêtre propre à MediaVior (pywebview + WebKit) : vraie appli dans le Dock
+    datas += collect_data_files("webview")
+    hiddenimports += ["webview.platforms.cocoa", "objc", "AppKit", "Foundation", "WebKit", "Quartz",
+                      "Security", "UniformTypeIdentifiers", "PyObjCTools.AppHelper"]
 
 a = Analysis(
     [str(ROOT / "mediavior.py")],
