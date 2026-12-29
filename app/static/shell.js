@@ -87,7 +87,8 @@ function announceNewFiles(jobs) {
   let text = jobs.length === 1 && jobs[0].title
     ? t("« {title} » est dans le coffre.", { title: jobs[0].title })
     : t("{n} nouveaux fichiers dans le coffre.", { n: jobs.length });
-  if (note) text += " " + [].concat(note).map((n) => t(n)).join(" ");
+  if (jobs.every((j) => j.kind === "version")) text = ""; // « plus léger » : le bilan suffit
+  if (note) text = `${text} ${[].concat(note).map((n) => t(n)).join(" ")}`.trim();
   showToast(text, libraryVisible() ? "" : t("Voir"), () => showView("bibliotheque"));
 }
 
