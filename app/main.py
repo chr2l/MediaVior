@@ -291,6 +291,10 @@ class SonsFetchRequest(BaseModel):
     audio_quality: Optional[Literal["0", "320", "192", "128"]] = None
     # Où chercher chaque titre : YouTube, ou Deezer / Qobuz avec le compte réglé (version PC)
     source: Literal["youtube", "deezer", "qobuz"] = "youtube"
+    # Version studio : écarter clips, live, remix… et préférer le son d'origine (YouTube)
+    studio: bool = True
+    # Mots ajoutés à chaque recherche (ex. « radio edit », « remastered »)
+    keywords: str = Field("", max_length=80)
 
 
 class EditRequest(BaseModel):
@@ -4951,8 +4955,78 @@ def _source_track_url(source: str, query: str) -> Optional[str]:
     return None
 
 
-def _search_son(query: str) -> list:
+def _plain(text: Optional[str]) -> str:
+    """Minuscules sans accents ni ponctuation, mots séparés par une espace."""
+    text = unicodedata.normalize("NFKD", (text or "").lower()).encode("ascii", "ignore").decode()
+    return " ".join(re.sub(r"[^a-z0-9]+", " ", text).split())
+
+
+# Mots qui trahissent autre chose que la version studio (sauf s'ils sont dans la recherche)
+_NOT_STUDIO = ("clip", "official video", "music video", "video officielle", "visualizer", "live", "concert",
+               "en direct", "session", "sessions", "cover", "remix", "mix", "karaoke", "instrumental", "sped up",
+               "speed up", "speedup", "slowed", "reverb", "nightcore", "8d", "bass boosted", "reaction", "tutorial",
+               "piano", "acoustic", "acapella", "a cappella", "extended", "mashup", "tiktok", "hour", "hours",
+               "heures", "loop", "lyrics", "paroles", "letra", "choreography", "teaser", "trailer", "making of",
+               "fan footage", "fan made", "fanmade", "interview")
+
+
+def _studio_score(entry: dict, query: str, rank: int) -> Optional[float]:
+    """Note d'un résultat YouTube pour la version studio ; None s'il ne correspond pas au titre cherché."""
+    title, words_q = _plain(entry.get("title")), _plain(query)
+    channel = _plain(entry.get("channel") or entry.get("uploader"))
+    desc = _plain(entry.get("description"))
+    artist, sep, song = query.partition(" - ")
+    words = _plain(song if sep else query).split()
+    has = lambda w, text: f" {w} " in f" {text} "
+    if words and sum(has(w, title) for w in words) < max(1, round(len(words) * 0.6)):
+        return None
+    artist = _plain(artist) if sep else ""
+    glued = artist.replace(" ", "")
+    if artist and not (artist in title or artist in channel or artist in desc or glued in channel.replace(" ", "")):
+        return None
+    score = -0.2 * rank  # à égalité, le plus recherché d'abord
+    # Son mis en ligne par la maison de disques (« Artiste - Topic »), le plus propre
+    if channel.endswith(" topic") or desc.startswith("provided to youtube by"):
+        score += 6
+    if has("audio", title) or has("audio officiel", title):
+        score += 3
+    score -= 5 * sum(1 for w in _NOT_STUDIO if has(w, title) and not has(w, words_q))
+    if glued and glued in channel.replace(" ", ""):
+        score += 1  # chaîne officielle de l'artiste
+    return score
+
+
+def _search_studio(query: str) -> list:
+    """Version studio : les sons de la maison de disques (recherche « topic ») puis les résultats habituels,
+    triés pour écarter clips, live, remix, paroles…"""
+    opts = {"quiet": True, "no_warnings": True, "skip_download": True, "extract_flat": True}
+    entries, seen = [], set()
+    with yt_dlp.YoutubeDL(opts) as ydl:
+        for search in (f"ytsearch8:{query} topic", f"ytsearch8:{query}"):
+            for e in (ydl.extract_info(search, download=False) or {}).get("entries") or []:
+                if e and e.get("id") and e["id"] not in seen:
+                    seen.add(e["id"])
+                    entries.append(e)
+    scored = []
+    for rank, e in enumerate(entries):
+        if e.get("duration") and e["duration"] > MAX_SON_DURATION:
+            continue
+        score = _studio_score(e, query, rank)
+        if score is not None:
+            scored.append((score, rank, e))
+    scored.sort(key=lambda x: (-x[0], x[1]))
+    return [e.get("url") or f"https://www.youtube.com/watch?v={e['id']}" for _, _, e in scored[:2]]
+
+
+def _search_son(query: str, studio: bool = False) -> list:
     """Quelques résultats YouTube pour la recherche, en écartant les mix et albums entiers."""
+    if studio:
+        try:
+            urls = _search_studio(query)
+        except Exception:
+            urls = []
+        if urls:
+            return urls  # rien de sûr : la recherche habituelle prend le relais
     opts = {"quiet": True, "no_warnings": True, "skip_download": True, "extract_flat": True}
     with yt_dlp.YoutubeDL(opts) as ydl:
         info = ydl.extract_info(f"ytsearch5:{query}", download=False) or {}
@@ -4971,9 +5045,13 @@ def _sons_sync(job: dict) -> None:
     found: Dict[str, Path] = {}
     missing: Dict[str, str] = {}
 
+    keywords = " ".join((p.get("keywords") or "").split())
+
     for index, son in enumerate(sons):
         if job["_cancel"]:
             raise JobCancelled()
+        # Mots-clés en plus : seulement pour un titre cherché par son nom (pas un morceau choisi)
+        query = f"{son['query']} {keywords}".strip() if keywords and not son.get("video_id") else son["query"]
         job.update(status="downloading", step=f"{index + 1}/{total} · {son['query']}", speed=None, eta=None,
                    progress=round(index / total * 100, 1))
 
@@ -5019,7 +5097,7 @@ def _sons_sync(job: dict) -> None:
                            else f"https://open.qobuz.com/track/{son['video_id']}")
             else:
                 job.update(step=f"{index + 1}/{total} · {son['query']} · {_SITE_NAMES[rip_source]}")
-                rip_url = _source_track_url(rip_source, son["query"])
+                rip_url = _source_track_url(rip_source, query)
             if rip_url:
                 try:
                     _fetch_streamrip(job, {"container": p["container"], "mode": "audio"}, rip_url, target,
@@ -5047,7 +5125,7 @@ def _sons_sync(job: dict) -> None:
             continue
         try:
             urls = ([f"https://www.youtube.com/watch?v={son['video_id']}"] if son.get("video_id")
-                    else _search_son(son["query"]))
+                    else _search_son(query, studio=p.get("studio", True)))
             for url in urls:
                 try:
                     def run(ydl, url=url):

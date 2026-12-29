@@ -1013,6 +1013,16 @@ input[type="text"].sons-list__input:hover { border-color: var(--hairline); }
 .sons-actions .field { flex: 0 0 240px; }
 .sons-actions .btn { flex: 1.4; margin-top: 0; }
 
+.sons-options {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  margin-top: 16px;
+}
+.sons-options input[type="text"] { flex: 1 1 260px; min-width: 0; }
+.sons-options + .sons-actions { margin-top: 12px; }
+
 #sonsHint { margin-top: 10px; }
 
 .sons-zip {

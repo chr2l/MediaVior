@@ -152,6 +152,11 @@
           </div>
           <p id="sonsInfo" class="hint hidden"></p>
           <ul class="sons-list" id="sonsList"></ul>
+          <!-- Version studio + mots-clés : pour viser le son propre plutôt que le clip le plus vu -->
+          <div class="sons-options hidden" id="sonsOptions">
+            <label class="settings-check" title="Écarte clips, live, remix, versions accélérées, paroles… et préfère le son mis en ligne par la maison de disques."><input type="checkbox" id="sonsStudio" checked> Version studio (sans clip, live ni remix)</label>
+            <input type="text" id="sonsKeywords" maxlength="80" spellcheck="false" autocomplete="off" placeholder="Mots-clés en plus (ex. radio edit, remastered)" aria-label="Mots-clés ajoutés à chaque recherche">
+          </div>
           <div class="sons-actions hidden" id="sonsActions">
             <!-- Version PC, compte Deezer / Qobuz réglé : chercher les titres là-bas (FLAC) -->
             <label class="field hidden" id="sonsSourceField">
