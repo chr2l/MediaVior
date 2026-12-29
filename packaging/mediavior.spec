@@ -39,6 +39,11 @@ if IS_MAC:  # fenêtre propre à MediaVior (pywebview + WebKit) : vraie appli da
     datas += collect_data_files("webview")
     hiddenimports += ["webview.platforms.cocoa", "objc", "AppKit", "Foundation", "WebKit", "Quartz",
                       "Security", "UniformTypeIdentifiers", "PyObjCTools.AppHelper"]
+if not IS_WIN and not IS_MAC:  # Linux : fenêtre propre (pywebview + Qt WebEngine, Chromium inclus)
+    datas += collect_data_files("webview")
+    hiddenimports += ["webview.platforms.qt", "qtpy", "PyQt6.QtCore", "PyQt6.QtGui",
+                      "PyQt6.QtWidgets", "PyQt6.QtNetwork", "PyQt6.QtWebChannel",
+                      "PyQt6.QtWebEngineCore", "PyQt6.QtWebEngineWidgets"]
 
 a = Analysis(
     [str(ROOT / "mediavior.py")],
@@ -46,8 +51,27 @@ a = Analysis(
     binaries=binaries,
     datas=datas,
     hiddenimports=hiddenimports,
-    excludes=["tkinter", "matplotlib", "numpy.tests"],
+    # Une seule version de Qt (PyQt6, Linux) : qtpy cite aussi les autres
+    excludes=["tkinter", "matplotlib", "numpy.tests", "PyQt5", "PySide2", "PySide6"],
 )
+if not IS_WIN and not IS_MAC:
+    # Linux : Qt WebEngine entraîne tout Qt Quick (QML, 3D, multimédia…), inutile pour une
+    # simple fenêtre : on l'enlève (plusieurs centaines de Mo en moins).
+    USELESS = ("/qml/", "Quick3D", "QuickControls2", "QuickDialogs2", "QuickTemplates2",
+               "QuickParticles", "QuickTimeline", "QuickVectorImage", "QuickTest", "QuickEffects",
+               "QuickLayouts", "QuickShapes", "Multimedia", "SpatialAudio", "Sensors", "SerialPort",
+               "RemoteObjects", "TextToSpeech", "StateMachine", "ShaderTools", "Qt6Test",
+               "WebEngineQuick", "WebChannelQuick", "PositioningQuick", "WebSockets")
+
+    def useful(entry):
+        name = entry[0].replace("\\", "/")
+        if "Qt6" not in name:
+            return True
+        if "/translations/" in name and name.endswith(".qm"):
+            return False  # traductions des boutons de Qt (ceux de WebEngine, .pak, restent)
+        return not any(word in name for word in USELESS)
+    a.binaries = [e for e in a.binaries if useful(e)]
+    a.datas = [e for e in a.datas if useful(e)]
 pyz = PYZ(a.pure)
 
 # Fiche « Propriétés > Détails » de MediaVior.exe (nom, version, éditeur) : un programme
